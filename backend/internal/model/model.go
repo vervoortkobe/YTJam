@@ -11,8 +11,8 @@ package model
 // can tell at a glance that something moved.
 //
 // The defaults mirror the schema created by earlier releases of YTJam, so
-// AutoMigrate leaves an existing database file untouched instead of
-// rebuilding its tables.
+// AutoMigrate upgrades an existing database file in place instead of failing
+// or losing rows.
 type Jam struct {
 	Code           string `gorm:"column:code;primaryKey;not null"`
 	CreatedAt      int64  `gorm:"column:created_at;not null;autoCreateTime:false"`

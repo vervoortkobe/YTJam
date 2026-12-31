@@ -42,24 +42,18 @@ export function icon(name, cls = '') {
 }
 
 export function logoSvg(cls = 'brand-mark') {
-  // Night-session tile: deep blue plaque with a cobalt rim, an ember-orange
-  // sun tucked into the corner and four equalizer bars (the tall one is orange).
+  // Material tile: rounded blue square with four equalizer bars (the tall one
+  // is orange), matching favicon.svg.
   return `<svg class="${cls}" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
     <defs>
       <linearGradient id="ytj-g" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="#2148b8"/><stop offset="0.58" stop-color="#10235a"/><stop offset="1" stop-color="#081126"/>
+        <stop offset="0" stop-color="#6ea0ff"/><stop offset="0.55" stop-color="#3a6be0"/><stop offset="1" stop-color="#1c3f96"/>
       </linearGradient>
-      <clipPath id="ytj-c"><rect x="4" y="4" width="56" height="56" rx="14"/></clipPath>
     </defs>
-    <rect x="4" y="4" width="56" height="56" rx="14" fill="url(#ytj-g)"/>
-    <g clip-path="url(#ytj-c)">
-      <circle cx="69" cy="69" r="27" fill="#ff7a33"/>
-      <circle cx="69" cy="69" r="27" fill="none" stroke="#ffb454" stroke-width="2" opacity="0.85"/>
-    </g>
-    <rect x="13" y="33" width="7" height="14" rx="3.5" fill="#8fadff"/>
-    <rect x="24" y="24" width="7" height="23" rx="3.5" fill="#f5ecdc"/>
-    <rect x="35" y="14" width="7" height="33" rx="3.5" fill="#ffa166"/>
-    <rect x="46" y="28" width="7" height="19" rx="3.5" fill="#f5ecdc"/>
-    <rect x="4" y="4" width="56" height="56" rx="14" fill="none" stroke="#6d95ff" stroke-width="4"/>
+    <rect x="2" y="2" width="60" height="60" rx="18" fill="url(#ytj-g)"/>
+    <rect x="12" y="32" width="8" height="16" rx="4" fill="#dbe7ff"/>
+    <rect x="23" y="22" width="8" height="26" rx="4" fill="#f4f7ff"/>
+    <rect x="34" y="13" width="8" height="35" rx="4" fill="#ff9a57"/>
+    <rect x="45" y="26" width="8" height="22" rx="4" fill="#dbe7ff"/>
   </svg>`;
 }

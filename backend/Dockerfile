@@ -4,14 +4,16 @@
 FROM golang:1.24-alpine AS build
 WORKDIR /src
 
+# github.com/mattn/go-sqlite3 is a CGO package, so the build needs a C compiler.
+RUN apk add --no-cache gcc musl-dev
+
 # Cache module downloads separately from the source.
 COPY go.mod go.sum ./
 RUN go mod download
 
 COPY *.go ./
 COPY internal ./internal
-# SQLite is pure Go (GORM + glebarez/sqlite on modernc), so no CGO / C toolchain is needed.
-RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/ytjam-server .
+RUN CGO_ENABLED=1 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/ytjam-server .
 
 # ---- runtime stage ----
 FROM alpine:3.20

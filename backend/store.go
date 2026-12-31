@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/glebarez/sqlite"
+	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
@@ -87,7 +87,7 @@ type Store struct {
 
 // OpenStore opens (and migrates) the SQLite database file at path.
 func OpenStore(path string) (*Store, error) {
-	dsn := fmt.Sprintf("file:%s?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)&_pragma=foreign_keys(1)", path)
+	dsn := fmt.Sprintf("file:%s?_busy_timeout=5000&_journal_mode=WAL&_foreign_keys=1", path)
 	db, err := gorm.Open(sqlite.Open(dsn), &gorm.Config{
 		// Mutations are logged by the HTTP middleware; keep GORM's SQL log quiet.
 		Logger: logger.Default.LogMode(logger.Silent),
@@ -103,72 +103,11 @@ func OpenStore(path string) (*Store, error) {
 	}
 	// A single connection serializes access and keeps the queue prefix invariant safe.
 	sqlDB.SetMaxOpenConns(1)
-	if err := migrateLegacySchema(db); err != nil {
-		sqlDB.Close()
-		return nil, err
-	}
 	if err := db.AutoMigrate(&model.Jam{}, &model.Track{}); err != nil {
 		sqlDB.Close()
 		return nil, err
 	}
 	return &Store{db: db}, nil
-}
-
-// migrateLegacySchema upgrades database files created by YTJam releases that
-// wrote their DDL by hand. Those tables have the same columns, but the SQLite
-// driver's schema reader only understands single-line CREATE TABLE statements,
-// so AutoMigrate would misread them and try to rebuild the table with a broken
-// INSERT. Recreating the tables through GORM and copying the rows keeps
-// existing jams and lets AutoMigrate handle future changes normally.
-func migrateLegacySchema(db *gorm.DB) error {
-	var ddl []string
-	if err := db.Raw("SELECT sql FROM sqlite_master WHERE type = 'table' AND name IN ('jams', 'tracks')").Scan(&ddl).Error; err != nil {
-		return err
-	}
-	legacy := false
-	for _, s := range ddl {
-		if strings.ContainsAny(s, "\r\n") {
-			legacy = true
-			break
-		}
-	}
-	if !legacy {
-		return nil
-	}
-
-	// The pragma is a no-op inside a transaction, and the pool has a single
-	// connection, so toggling it around the transaction takes effect everywhere.
-	if err := db.Exec("PRAGMA foreign_keys = OFF").Error; err != nil {
-		return err
-	}
-	defer db.Exec("PRAGMA foreign_keys = ON")
-
-	return db.Transaction(func(tx *gorm.DB) error {
-		var jams, tracks []map[string]any
-		if err := tx.Table("jams").Find(&jams).Error; err != nil {
-			return err
-		}
-		if err := tx.Table("tracks").Find(&tracks).Error; err != nil {
-			return err
-		}
-		if err := tx.Migrator().DropTable("tracks", "jams"); err != nil {
-			return err
-		}
-		if err := tx.AutoMigrate(&model.Jam{}, &model.Track{}); err != nil {
-			return err
-		}
-		if len(jams) > 0 {
-			if err := tx.Table("jams").Create(&jams).Error; err != nil {
-				return err
-			}
-		}
-		if len(tracks) > 0 {
-			if err := tx.Table("tracks").Create(&tracks).Error; err != nil {
-				return err
-			}
-		}
-		return nil
-	})
 }
 
 func (s *Store) Close() error {
