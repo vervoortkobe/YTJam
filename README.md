@@ -61,6 +61,22 @@ For loopback URLs the port written in `FRONTEND_URL` / `API_URL` is used as the 
 
 The backend reaches the host's music service via `http://host.docker.internal:5000`, mapped with `extra_hosts: ["host.docker.internal:host-gateway"]` so it also works on Linux. Set `SPOTTERFY_API_URL` in `.env` to point at a different Spotify-downloader instance; when it is a loopback URL such as `http://localhost:5000`, it is rewritten to `host.docker.internal` inside the container. The older name `SPOTIFY_API_URL` is still accepted as an alias.
 
+### Deploy with Portainer (prebuilt images)
+
+Portainer does not build images from a Git stack — it runs `compose pull` when redeploying/auto-updating. The compose services therefore reference prebuilt images on GHCR:
+
+- `ghcr.io/vervoortkobe/ytjam-backend:latest`
+- `ghcr.io/vervoortkobe/ytjam-frontend:latest`
+
+The [`.github/workflows/docker.yml`](.github/workflows/docker.yml) workflow builds and pushes both images (linux/amd64) on every push to `main` that touches `backend/`, `frontend/`, `docker-compose.yml` or the workflow itself (also runnable manually from the Actions tab). `build:` stays in the compose file only so local `bun run up` / `docker compose up --build` builds those same image names locally.
+
+1. Push to `main` and let the **Build and publish images** workflow finish once.
+2. Make both GHCR packages pullable by Portainer: either set each package to **Public** (GitHub → your profile/org → Packages → package → Package settings → Change visibility), or add a **Registry** in Portainer (`ghcr.io`, your GitHub username, a PAT with `read:packages`) and select it in the stack.
+3. In Portainer create/edit the stack from this repository with compose path `docker-compose.yml` and add the environment variables in the stack's **Environment variables** section (`.env` is not committed): `API_URL`, `FRONTEND_URL`, `SPOTTERFY_API_URL`, `SPOTTERFY_API_KEY`, and optionally `YTJAM_FRONTEND_PORT` / `YTJAM_API_PORT` if you need to publish different host ports than `4400` / `4401`. Remove any stale local image names from older deployments (Portainer → Images → delete `ytjam-backend` / `ytjam-frontend`).
+4. Enable **GitOps updates → Polling** (or a webhook). Polling detects new commits and runs `compose pull`, which now finds the images in GHCR.
+
+Optional: to eliminate the race where Portainer polls a commit before its image push finishes, add a Portainer stack webhook (Stack → Webhooks) and save its URL as the `PORTAINER_WEBHOOK_URL` repository secret (Settings → Secrets and variables → Actions). The workflow calls it after both images are pushed, so the stack redeploys as soon as the new images are available.
+
 Useful commands:
 
 ```bash

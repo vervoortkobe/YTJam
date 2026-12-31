@@ -17,7 +17,9 @@ services:
   backend:
     build:
       context: ./backend
-    image: ytjam-backend
+    # Prebuilt images published to GHCR by .github/workflows/docker.yml, so
+    # Portainer can pull them. `build:` stays for local `bun run up` / `--build`.
+    image: ${YTJAM_BACKEND_IMAGE:-ghcr.io/vervoortkobe/ytjam-backend:latest}
     restart: always
     container_name: ytjam-backend
     ports:
@@ -44,7 +46,7 @@ services:
   frontend:
     build:
       context: ./frontend
-    image: ytjam-frontend
+    image: ${YTJAM_FRONTEND_IMAGE:-ghcr.io/vervoortkobe/ytjam-frontend:latest}
     restart: always
     container_name: ytjam-frontend
     ports:
