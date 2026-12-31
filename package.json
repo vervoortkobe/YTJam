@@ -1,0 +1,9 @@
+{
+  "name": "ytjam",
+  "private": true,
+  "scripts": {
+    "up": "bun scripts/compose.mjs up -d --build",
+    "down": "bun scripts/compose.mjs down",
+    "logs": "bun scripts/compose.mjs logs -f"
+  }
+}

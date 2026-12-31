@@ -11,8 +11,7 @@ RUN bun install --frozen-lockfile --production
 COPY src ./src
 COPY static ./static
 
-ENV NODE_ENV=production \
-    PORT=4400
+ENV NODE_ENV=production
 
 EXPOSE 4400
 

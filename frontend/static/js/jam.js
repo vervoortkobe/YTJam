@@ -3,9 +3,11 @@
 import { icon, logoSvg } from './icons.js';
 import {
   api,
+  apiUrl,
   esc,
   fmtMs,
   fmtTime,
+  frontendBase,
   prefersReducedMotion,
   storageGet,
   storageSet,
@@ -1226,7 +1228,7 @@ function syncAudio(S, { gesture = false } = {}) {
     try {
       a.pause();
     } catch {}
-    a.src = `/api/stream?source_url=${encodeURIComponent(cur.sourceUrl)}`;
+    a.src = apiUrl(`/stream?source_url=${encodeURIComponent(cur.sourceUrl)}`);
     applyVolume(S);
     try {
       a.load();
@@ -1286,7 +1288,7 @@ function handleAudioError(S) {
       if (!cur) return;
       const el = S.audio;
       S.pendingSeekMs = serverPositionMs(S);
-      el.src = `/api/stream?source_url=${encodeURIComponent(cur.sourceUrl)}&retry=${Date.now()}`;
+      el.src = apiUrl(`/stream?source_url=${encodeURIComponent(cur.sourceUrl)}&retry=${Date.now()}`);
       try {
         el.load();
       } catch {}
@@ -1662,7 +1664,7 @@ function bindPlaybackControls(S) {
    ========================================================================== */
 
 async function copyInviteLink(S) {
-  const url = `${location.origin}/jam/${S.code}`;
+  const url = `${frontendBase() || location.origin}/jam/${S.code}`;
   let ok = false;
   try {
     if (navigator.clipboard && window.isSecureContext) {

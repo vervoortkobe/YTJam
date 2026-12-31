@@ -1,7 +1,12 @@
 # YTJam — shared music queue + synced playback.
 #
-# Two containers: a Go/Fiber API with SQLite (port 4401) and a Hono/Bun web app
-# that serves the UI and proxies /api/* (port 4400).
+# Two containers: a Go/Fiber API with SQLite and a Hono/Bun web app that serves
+# the UI and proxies /api/*. The public URLs and ports come from .env:
+#   FRONTEND_URL / API_URL drive CORS, invite links, browser API calls and the
+#   published host ports. For loopback URLs (e.g. http://localhost:5500) the
+#   port in the URL is used; run `bun run up` (scripts/compose.mjs) so Compose
+#   publishes those ports automatically. For public domains the containers keep
+#   their default ports (4400 / 4401) behind your reverse proxy.
 #
 # Music resolution and audio streaming are handled by the existing
 # spotify-downloader backend, which runs separately on the host at port 5000.
@@ -15,11 +20,13 @@ services:
     image: ytjam-backend
     restart: unless-stopped
     ports:
-      - "4401:4401"
+      - "${YTJAM_API_PORT:-4401}:${YTJAM_API_PORT:-4401}"
     environment:
-      PORT: "4401"
+      PORT: "${YTJAM_API_PORT:-4401}"
+      API_URL: ${API_URL:-http://localhost:4401}
       DB_PATH: /data/ytjam.db
-      SPOTIFY_API_URL: http://host.docker.internal:5000
+      IN_DOCKER: "1"
+      SPOTTERFY_API_URL: ${SPOTTERFY_API_URL:-${SPOTIFY_API_URL:-http://host.docker.internal:5000}}
       SPOTTERFY_API_KEY: ${SPOTTERFY_API_KEY:?set SPOTTERFY_API_KEY in .env}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:4400}
     volumes:
@@ -27,7 +34,7 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:4401/api/health"]
+      test: ["CMD-SHELL", "wget -q -O /dev/null \"http://127.0.0.1:$${PORT}/api/health\""]
       interval: 15s
       timeout: 5s
       retries: 5
@@ -39,11 +46,13 @@ services:
     image: ytjam-frontend
     restart: unless-stopped
     ports:
-      - "4400:4400"
+      - "${YTJAM_FRONTEND_PORT:-4400}:${YTJAM_FRONTEND_PORT:-4400}"
     environment:
-      PORT: "4400"
-      API_URL: http://backend:4401
+      PORT: "${YTJAM_FRONTEND_PORT:-4400}"
+      API_URL: ${API_URL:-http://localhost:4401}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:4400}
+      # Loopback API_URL hosts are rewritten to this service name for the /api proxy.
+      BACKEND_HOST: backend
     depends_on:
       backend:
         condition: service_healthy
@@ -53,7 +62,7 @@ services:
           "CMD",
           "bun",
           "-e",
-          "fetch('http://127.0.0.1:4400/').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+          "fetch('http://127.0.0.1:' + (process.env.PORT || 4400) + '/').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
         ]
       interval: 15s
       timeout: 5s

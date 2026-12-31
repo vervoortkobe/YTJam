@@ -2,6 +2,7 @@ package main
 
 import (
 	"log"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -18,10 +19,111 @@ func env(key, fallback string) string {
 	return fallback
 }
 
+// portFromPublicURL derives a listen port from a loopback service URL so local
+// runs follow API_URL / FRONTEND_URL. Public (non-loopback) URLs keep the
+// internal default port because they are fronted by a reverse proxy.
+func portFromPublicURL(raw, fallback string) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return fallback
+	}
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" {
+		return fallback
+	}
+	switch strings.ToLower(u.Hostname()) {
+	case "localhost", "127.0.0.1", "::1", "0.0.0.0":
+	default:
+		return fallback
+	}
+	if p := u.Port(); p != "" {
+		return p
+	}
+	if strings.EqualFold(u.Scheme, "https") {
+		return "443"
+	}
+	return "80"
+}
+
+// normalizeOrigins trims comma-separated CORS origins and reduces entries to
+// their scheme://host origin, so FRONTEND_URL works with a trailing slash or path.
+func normalizeOrigins(raw string) string {
+	parts := strings.Split(raw, ",")
+	origins := make([]string, 0, len(parts))
+	for _, part := range parts {
+		part = strings.TrimSpace(part)
+		if part == "" {
+			continue
+		}
+		if part == "*" {
+			return "*"
+		}
+		if u, err := url.Parse(part); err == nil && u.Scheme != "" && u.Host != "" {
+			part = u.Scheme + "://" + u.Host
+		} else {
+			part = strings.TrimRight(part, "/")
+		}
+		if part != "" {
+			origins = append(origins, part)
+		}
+	}
+	if len(origins) == 0 {
+		return "*"
+	}
+	return strings.Join(origins, ",")
+}
+
+// spotterfyURLFromEnv resolves the upstream music service base URL. The
+// canonical variable is SPOTTERFY_API_URL; SPOTIFY_API_URL is accepted as an alias.
+func spotterfyURLFromEnv() string {
+	if v := env("SPOTTERFY_API_URL", ""); v != "" {
+		return v
+	}
+	if v := env("SPOTIFY_API_URL", ""); v != "" {
+		return v
+	}
+	return "http://localhost:5000"
+}
+
+// loopbackToHostGateway makes a localhost upstream URL usable from inside Docker
+// (host.docker.internal is mapped via extra_hosts in docker-compose.yml).
+func loopbackToHostGateway(raw string, inDocker bool) string {
+	if !inDocker {
+		return raw
+	}
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" {
+		return raw
+	}
+	switch strings.ToLower(u.Hostname()) {
+	case "localhost", "127.0.0.1", "::1":
+		if p := u.Port(); p != "" {
+			u.Host = "host.docker.internal:" + p
+		} else {
+			u.Host = "host.docker.internal"
+		}
+		return u.String()
+	}
+	return raw
+}
+
 func main() {
-	port := env("PORT", "4401")
+	portEnv := env("PORT", "")
+	urlPort := portFromPublicURL(env("API_URL", ""), "")
+	port := portEnv
+	if port == "" {
+		port = urlPort
+	}
+	if port == "" {
+		port = "4401"
+	}
+	if portEnv != "" && urlPort != "" && urlPort != portEnv {
+		log.Printf("warning: API_URL uses port %s but the backend listens on %s; run `bun run up` so Docker publishes the URL port", urlPort, portEnv)
+	}
+
 	dbPath := env("DB_PATH", "./data/ytjam.db")
-	spotifyURL := env("SPOTIFY_API_URL", "http://localhost:5000")
+	inDocker := env("IN_DOCKER", "") == "1"
+	spotifyURL := loopbackToHostGateway(spotterfyURLFromEnv(), inDocker)
 	apiKey := os.Getenv("SPOTTERFY_API_KEY")
 	if apiKey == "" {
 		apiKey = os.Getenv("APP_API_KEY")
@@ -29,7 +131,7 @@ func main() {
 	if apiKey == "" {
 		apiKey = os.Getenv("API_KEY")
 	}
-	frontendURL := env("FRONTEND_URL", "*")
+	frontendURL := normalizeOrigins(env("FRONTEND_URL", "*"))
 
 	if dir := filepath.Dir(dbPath); dir != "." && dir != "" {
 		if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -68,13 +170,8 @@ func main() {
 		},
 	})
 
-	allowOrigins := "*"
-	if frontendURL != "" && frontendURL != "*" {
-		// Allow the configured frontend plus any comma-separated extras.
-		allowOrigins = frontendURL
-	}
 	app.Use(cors.New(cors.Config{
-		AllowOrigins:  allowOrigins,
+		AllowOrigins:  frontendURL,
 		AllowMethods:  "GET,HEAD,POST,PATCH,DELETE,OPTIONS",
 		AllowHeaders:  "Content-Type, Range",
 		ExposeHeaders: "Content-Range, Content-Length, Accept-Ranges",
@@ -110,7 +207,7 @@ func main() {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"error": "Not found"})
 	})
 
-	log.Printf("ytjam backend listening on :%s (db=%s, music service=%s)", port, dbPath, spotifyURL)
+	log.Printf("ytjam backend listening on :%s (db=%s, music service=%s, cors=%s)", port, dbPath, spotifyURL, frontendURL)
 	if err := app.Listen("0.0.0.0:" + port); err != nil {
 		log.Fatalf("server error: %v", err)
 	}

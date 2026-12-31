@@ -21,9 +21,8 @@ RUN apk add --no-cache ca-certificates
 WORKDIR /app
 COPY --from=build /out/ytjam-server /app/ytjam-server
 
-ENV PORT=4401 \
-    DB_PATH=/data/ytjam.db \
-    SPOTIFY_API_URL=http://host.docker.internal:5000
+ENV DB_PATH=/data/ytjam.db \
+    SPOTTERFY_API_URL=http://host.docker.internal:5000
 
 VOLUME ["/data"]
 EXPOSE 4401

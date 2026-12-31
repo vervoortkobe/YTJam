@@ -5,10 +5,68 @@ import path from 'node:path';
 
 const FRONTEND_DIR = path.resolve(import.meta.dir, '..');
 const INDEX_FILE = path.join(FRONTEND_DIR, 'static', 'index.html');
-const PORT = Number(process.env.PORT || 4400);
-const API_URL = (process.env.API_URL || 'http://localhost:4401').replace(/\/+$/, '');
+
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]', '0.0.0.0']);
+
+function stripTrailingSlashes(value: string | undefined): string {
+  return (value || '').trim().replace(/\/+$/, '');
+}
+
+/** Port of a loopback URL, or null when the URL points at a public host. */
+function loopbackUrlPort(raw: string): number | null {
+  if (!raw) return null;
+  try {
+    const url = new URL(raw);
+    if (!LOOPBACK_HOSTS.has(url.hostname.toLowerCase())) return null;
+    if (url.port) return Number(url.port);
+    return url.protocol === 'https:' ? 443 : 80;
+  } catch {
+    return null;
+  }
+}
+
+// Public URLs from the environment: used for the browser config, invite links and CORS.
+const PUBLIC_FRONTEND_URL = stripTrailingSlashes(process.env.FRONTEND_URL);
+const PUBLIC_API_URL = stripTrailingSlashes(process.env.API_URL);
+
+const FRONTEND_URL_PORT = loopbackUrlPort(PUBLIC_FRONTEND_URL);
+const PORT = Number(process.env.PORT || FRONTEND_URL_PORT || 4400);
+if (process.env.PORT && FRONTEND_URL_PORT && Number(process.env.PORT) !== FRONTEND_URL_PORT) {
+  console.warn(
+    `ytjam frontend: PORT=${process.env.PORT} differs from FRONTEND_URL port ${FRONTEND_URL_PORT}; ` +
+      'run `bun run up` (scripts/compose.mjs) so Docker publishes the URL port.',
+  );
+}
+
+// Proxy target: API_URL, with loopback swapped for the compose service name in Docker.
+const API_URL = PUBLIC_API_URL || 'http://localhost:4401';
+const BACKEND_HOST = (process.env.BACKEND_HOST || '').trim();
+function resolveApiTarget(raw: string): string {
+  try {
+    const url = new URL(raw);
+    if (BACKEND_HOST && LOOPBACK_HOSTS.has(url.hostname.toLowerCase())) {
+      url.hostname = BACKEND_HOST;
+    }
+    return url.toString().replace(/\/+$/, '');
+  } catch {
+    return raw;
+  }
+}
+const API_TARGET = resolveApiTarget(API_URL);
 
 const app = new Hono();
+
+// ---- Runtime config for the browser (public URLs, always driven by env) ----
+app.get('/config.js', (c) => {
+  const config = {
+    apiUrl: PUBLIC_API_URL,
+    frontendUrl: PUBLIC_FRONTEND_URL,
+  };
+  return c.body(`window.__YTJAM_CONFIG__ = ${JSON.stringify(config)};\n`, 200, {
+    'Content-Type': 'text/javascript; charset=utf-8',
+    'Cache-Control': 'no-store',
+  });
+});
 
 // ---- API proxy (JSON + audio streaming, including Range / HEAD) ----
 const HOP_BY_HOP = new Set([
@@ -24,7 +82,7 @@ const HOP_BY_HOP = new Set([
 
 app.all('/api/*', async (c) => {
   const url = new URL(c.req.url);
-  const target = `${API_URL}${url.pathname}${url.search}`;
+  const target = `${API_TARGET}${url.pathname}${url.search}`;
   const method = c.req.method.toUpperCase();
 
   const headers = new Headers(c.req.raw.headers);
@@ -106,7 +164,10 @@ app.onError((err, c) => {
   return c.text('Something went wrong', 500);
 });
 
-console.log(`ytjam frontend listening on http://localhost:${PORT} (api → ${API_URL})`);
+console.log(
+  `ytjam frontend listening on http://localhost:${PORT} (proxy → ${API_TARGET}, ` +
+    `public api=${PUBLIC_API_URL || 'same-origin'}, frontend=${PUBLIC_FRONTEND_URL || 'request origin'})`,
+);
 
 export default {
   port: PORT,

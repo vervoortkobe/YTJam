@@ -36,6 +36,31 @@ export function prefersReducedMotion() {
   }
 }
 
+/** Runtime config injected by the frontend server from FRONTEND_URL / API_URL. */
+function runtimeConfig() {
+  if (typeof window === 'undefined') return {};
+  return window.__YTJAM_CONFIG__ || {};
+}
+
+function trimBase(value) {
+  return String(value || '').trim().replace(/\/+$/, '');
+}
+
+/** Public backend base URL; empty means "same origin" (use the frontend /api proxy). */
+export function apiBase() {
+  return trimBase(runtimeConfig().apiUrl);
+}
+
+/** Absolute URL for an API path, e.g. apiUrl('/jams') → http://localhost:4401/api/jams. */
+export function apiUrl(path) {
+  return `${apiBase()}/api${path}`;
+}
+
+/** Public frontend base URL; empty means "current origin". */
+export function frontendBase() {
+  return trimBase(runtimeConfig().frontendUrl);
+}
+
 /** Tiny JSON API client. Throws Error(message) with the backend's error text. */
 export async function api(path, { method = 'GET', body, signal } = {}) {
   const init = { method, headers: { Accept: 'application/json' }, signal };
@@ -45,7 +70,7 @@ export async function api(path, { method = 'GET', body, signal } = {}) {
   }
   let res;
   try {
-    res = await fetch(`/api${path}`, init);
+    res = await fetch(apiUrl(path), init);
   } catch (err) {
     if (err && err.name === 'AbortError') throw err;
     const e = new Error('Network error — check your connection and try again');
