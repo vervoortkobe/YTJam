@@ -7,7 +7,7 @@ WORKDIR /app
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile --production
 
-# Server + static SPA assets (plain HTML/CSS/JS — no build step needed).
+# Server + static SPA assets (plain HTML/CSS/JS - no build step needed).
 COPY src ./src
 COPY static ./static
 

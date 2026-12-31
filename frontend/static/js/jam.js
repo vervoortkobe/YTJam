@@ -1,6 +1,6 @@
 // Jam room: shared queue, synced playback, add-by-search / add-by-link, editing.
 
-import { icon, logoSvg } from './icons.js';
+import { icon, logoSvg } from "./icons.js";
 import {
   api,
   apiUrl,
@@ -12,13 +12,14 @@ import {
   storageGet,
   storageSet,
   toast,
-} from './util.js';
+} from "./util.js";
 
 const POLL_MS = 1000;
 const DRIFT_LIMIT_S = 2.5;
 const AUDIO_RETRY_MS = 12000;
 const FLASH_MS = 1800;
-const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+const SILENT_WAV =
+  "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
 
 /* ==========================================================================
    Lifecycle
@@ -26,7 +27,7 @@ const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAE
 
 export function mountJam(root, code) {
   const S = createState(root, code);
-  document.body.classList.add('jam-page');
+  document.body.classList.add("jam-page");
   document.title = `Jam ${code} · YTJam`;
   root.innerHTML = loadingTemplate();
 
@@ -45,7 +46,7 @@ function createState(root, code) {
     state: null,
     loading: true,
     notFound: false,
-    loadError: '',
+    loadError: "",
     connected: true,
     clockOffset: 0,
     destroyed: false,
@@ -55,7 +56,7 @@ function createState(root, code) {
     tickTimer: null,
 
     // queue rendering
-    listKey: '',
+    listKey: "",
     prevIds: null,
     flashIds: new Set(),
     busyTrackId: null,
@@ -63,7 +64,7 @@ function createState(root, code) {
     optimisticOrder: null,
 
     // edit source
-    editing: { trackId: null, draft: '', busy: false, error: '' },
+    editing: { trackId: null, draft: "", busy: false, error: "" },
     drag: null,
 
     // playback / audio
@@ -84,15 +85,25 @@ function createState(root, code) {
     lastDriftCheck: 0,
 
     // add panel
-    addTab: 'search',
+    addTab: "search",
     sheetOpen: false,
-    search: { q: '', loading: false, error: '', results: [], seq: 0, abort: null, timer: null, added: {}, pending: {} },
+    search: {
+      q: "",
+      loading: false,
+      error: "",
+      results: [],
+      seq: 0,
+      abort: null,
+      timer: null,
+      added: {},
+      pending: {},
+    },
     link: {
-      url: '',
+      url: "",
       busy: false,
       jobId: null,
       progress: null,
-      error: '',
+      error: "",
       result: null,
       pollTimer: null,
       pending: {},
@@ -119,7 +130,7 @@ function renderStateScreen(S) {
     S.root.innerHTML = `
       <div class="state-screen">
         <div class="state-card">
-          <div class="state-icon">${icon('music')}</div>
+          <div class="state-icon">${icon("music")}</div>
           <h1>This jam doesn't exist</h1>
           <p>The code <b>${esc(S.code)}</b> doesn't match any jam. Double-check the link, or start a fresh one and invite your friends.</p>
           <div class="state-actions">
@@ -132,9 +143,9 @@ function renderStateScreen(S) {
     S.root.innerHTML = `
       <div class="state-screen">
         <div class="state-card">
-          <div class="state-icon">${icon('alert')}</div>
+          <div class="state-icon">${icon("alert")}</div>
           <h1>Can't reach the jam</h1>
-          <p>${esc(S.loadError || 'The server did not answer. Check that the backend is running, then try again.')}</p>
+          <p>${esc(S.loadError || "The server did not answer. Check that the backend is running, then try again.")}</p>
           <div class="state-actions">
             <button class="btn btn-primary" type="button" data-action="retry">Try again</button>
             <a class="btn btn-ghost" href="/" data-link>Go home</a>
@@ -144,12 +155,12 @@ function renderStateScreen(S) {
   }
   const retry = S.root.querySelector('[data-action="retry"]');
   if (retry) {
-    retry.addEventListener('click', () => {
+    retry.addEventListener("click", () => {
       if (S.notFound) {
         S.notFound = false;
       }
       S.loading = true;
-      S.loadError = '';
+      S.loadError = "";
       renderStateScreen(S);
       pollNow(S);
     });
@@ -167,7 +178,7 @@ function destroy(S) {
   } catch {}
   S.docAbort.abort();
   teardownAudio(S);
-  S.root.innerHTML = '';
+  S.root.innerHTML = "";
 }
 
 /* ==========================================================================
@@ -194,7 +205,7 @@ async function pollNow(S) {
   } catch (err) {
     if (S.destroyed) return;
     if (err.status === 404 && S.shellReady) {
-      // The jam disappeared mid-session — stop playback and tell the user.
+      // The jam disappeared mid-session - stop playback and tell the user.
       clearTimeout(S.link.pollTimer);
       teardownAudio(S);
       S.shellReady = false;
@@ -202,7 +213,7 @@ async function pollNow(S) {
       S.notFound = true;
       S.connected = false;
       S.loading = false;
-      S.loadError = '';
+      S.loadError = "";
       renderStateScreen(S);
       return;
     }
@@ -216,14 +227,15 @@ async function pollNow(S) {
     S.connected = false;
     if (!S.shellReady) {
       S.loading = false;
-      S.loadError = err.message || 'Could not reach the server';
+      S.loadError = err.message || "Could not reach the server";
       renderStateScreen(S);
     } else {
       updateConnectionUI(S);
     }
   } finally {
     S.pollInFlight = false;
-    if (!S.destroyed && !S.notFound) schedulePoll(S, S.connected ? POLL_MS : 2000);
+    if (!S.destroyed && !S.notFound)
+      schedulePoll(S, S.connected ? POLL_MS : 2000);
   }
 }
 
@@ -264,7 +276,7 @@ function ensureShell(S) {
   if (S.shellReady) return;
   S.root.innerHTML = shellTemplate(S);
   S.shellReady = true;
-  S.listKey = '';
+  S.listKey = "";
   S.prevIds = null;
   bindShellEvents(S);
   renderSearchResults(S);
@@ -283,7 +295,7 @@ function shellTemplate(S) {
           <button class="code-chip" id="copyLinkBtn" type="button" title="Copy invite link" aria-label="Copy invite link">
             <span class="code-label">JAM</span>
             <span class="code-value">${esc(S.code)}</span>
-            ${icon('copy')}
+            ${icon("copy")}
           </button>
           <span class="conn" id="connBadge" title="Connection status"><i class="conn-dot"></i><span id="connText">Live</span></span>
         </div>
@@ -296,7 +308,7 @@ function shellTemplate(S) {
               <h1 class="panel-title">Shared queue</h1>
               <p class="panel-sub" id="queueInfo">Loading…</p>
             </div>
-            <button class="btn btn-primary btn-sm add-trigger" id="openSheetBtn" type="button">${icon('plus')} Add songs</button>
+            <button class="btn btn-primary btn-sm add-trigger" id="openSheetBtn" type="button">${icon("plus")} Add songs</button>
           </div>
           <div class="playlist-scroll" id="playlistScroll">
             <div class="track-list" id="trackList"></div>
@@ -306,24 +318,24 @@ function shellTemplate(S) {
         <aside class="add-panel panel" id="addPanel" aria-label="Add songs">
           <div class="add-head">
             <h2 class="panel-title">Add songs</h2>
-            <button class="icon-btn sheet-close" id="closeSheetBtn" type="button" aria-label="Close add songs">${icon('x')}</button>
+            <button class="icon-btn sheet-close" id="closeSheetBtn" type="button" aria-label="Close add songs">${icon("x")}</button>
           </div>
           <div class="tabs" role="tablist" aria-label="Add songs method">
-            <button class="tab is-active" type="button" role="tab" aria-selected="true" data-tab="search">${icon('youtube')} YouTube search</button>
-            <button class="tab" type="button" role="tab" aria-selected="false" data-tab="link">${icon('link')} Paste a link</button>
+            <button class="tab is-active" type="button" role="tab" aria-selected="true" data-tab="search">${icon("youtube")} YouTube search</button>
+            <button class="tab" type="button" role="tab" aria-selected="false" data-tab="link">${icon("link")} Paste a link</button>
           </div>
           <div class="tab-body" id="tabSearch" role="tabpanel">
             <form class="search-form" id="searchForm" autocomplete="off" role="search">
-              <span class="input-icon">${icon('search')}</span>
+              <span class="input-icon">${icon("search")}</span>
               <input class="input" id="searchInput" type="search" placeholder="Search songs on YouTube…" aria-label="Search YouTube" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="120" />
-              <button class="search-clear" id="searchClear" type="button" aria-label="Clear search" hidden>${icon('x')}</button>
+              <button class="search-clear" id="searchClear" type="button" aria-label="Clear search" hidden>${icon("x")}</button>
             </form>
             <div class="result-scroll" id="searchResults"></div>
           </div>
           <div class="tab-body" id="tabLink" role="tabpanel" hidden>
             <form class="link-form" id="linkForm" autocomplete="off">
               <div class="input-wrap">
-                <span class="input-icon">${icon('link')}</span>
+                <span class="input-icon">${icon("link")}</span>
                 <input class="input" id="linkInput" type="url" inputmode="url" placeholder="Spotify, YouTube or SoundCloud link" aria-label="Paste a Spotify, YouTube or SoundCloud link" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="2000" />
               </div>
               <button class="btn btn-primary" id="linkSubmit" type="submit">Fetch</button>
@@ -333,15 +345,15 @@ function shellTemplate(S) {
         </aside>
       </main>
 
-      <button class="fab" id="fabAdd" type="button" aria-label="Add songs">${icon('plus')}</button>
+      <button class="fab" id="fabAdd" type="button" aria-label="Add songs">${icon("plus")}</button>
       <div class="sheet-backdrop" id="sheetBackdrop"></div>
 
       <footer class="player is-empty" id="player" aria-label="Player">
-        <button class="listen-banner" id="listenBanner" type="button" hidden>${icon('headphones')}<span>Tap to listen — playback is live</span></button>
+        <button class="listen-banner" id="listenBanner" type="button" hidden>${icon("headphones")}<span>Tap to listen - playback is live</span></button>
         <div class="player-inner">
           <div class="player-now">
             <div class="player-cover cover is-empty" id="playerCover">
-              <span class="cover-fallback">${icon('music')}</span>
+              <span class="cover-fallback">${icon("music")}</span>
               <img id="playerCoverImg" alt="" hidden />
             </div>
             <div class="player-meta">
@@ -351,9 +363,9 @@ function shellTemplate(S) {
           </div>
           <div class="player-center">
             <div class="player-controls">
-              <button class="ctrl" id="prevBtn" type="button" aria-label="Previous song" disabled>${icon('prev')}</button>
-              <button class="ctrl ctrl-play" id="playBtn" type="button" aria-label="Play" disabled><span class="ctrl-play-icon" id="playIcon">${icon('play')}</span></button>
-              <button class="ctrl" id="nextBtn" type="button" aria-label="Next song" disabled>${icon('next')}</button>
+              <button class="ctrl" id="prevBtn" type="button" aria-label="Previous song" disabled>${icon("prev")}</button>
+              <button class="ctrl ctrl-play" id="playBtn" type="button" aria-label="Play" disabled><span class="ctrl-play-icon" id="playIcon">${icon("play")}</span></button>
+              <button class="ctrl" id="nextBtn" type="button" aria-label="Next song" disabled>${icon("next")}</button>
             </div>
             <div class="player-progress">
               <span class="time" id="timeCur">0:00</span>
@@ -367,7 +379,7 @@ function shellTemplate(S) {
             </div>
           </div>
           <div class="player-side">
-            <button class="icon-btn" id="muteBtn" type="button" aria-label="Mute">${icon('volume')}</button>
+            <button class="icon-btn" id="muteBtn" type="button" aria-label="Mute">${icon("volume")}</button>
             <input class="volume" id="volume" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="Volume" />
           </div>
         </div>
@@ -386,24 +398,24 @@ function onStateChanged(S, { initial = false, prev = null } = {}) {
 }
 
 function updateConnectionUI(S) {
-  const badge = S.root.querySelector('#connBadge');
-  const text = S.root.querySelector('#connText');
+  const badge = S.root.querySelector("#connBadge");
+  const text = S.root.querySelector("#connText");
   if (!badge || !text) return;
-  badge.classList.toggle('is-offline', !S.connected);
-  text.textContent = S.connected ? 'Live' : 'Reconnecting…';
+  badge.classList.toggle("is-offline", !S.connected);
+  text.textContent = S.connected ? "Live" : "Reconnecting…";
 }
 
 function updateHeaderInfo(S) {
-  const info = S.root.querySelector('#queueInfo');
+  const info = S.root.querySelector("#queueInfo");
   if (!info || !S.state) return;
   const tracks = S.state.tracks;
   const played = tracks.filter((t) => t.played).length;
   const upcoming = tracks.length - played;
   if (tracks.length === 0) {
-    info.textContent = 'No songs yet — add the first one';
+    info.textContent = "No songs yet - add the first one";
     return;
   }
-  const songs = `${tracks.length} ${tracks.length === 1 ? 'song' : 'songs'}`;
+  const songs = `${tracks.length} ${tracks.length === 1 ? "song" : "songs"}`;
   info.textContent = `${songs} · ${played} played · ${upcoming} up next`;
 }
 
@@ -414,17 +426,17 @@ function updateHeaderInfo(S) {
 function coverImgHtml(url) {
   const img = url
     ? `<img src="${esc(url)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.style.display='none'">`
-    : '';
-  return `<span class="cover-fallback">${icon('music')}</span>${img}`;
+    : "";
+  return `<span class="cover-fallback">${icon("music")}</span>${img}`;
 }
 
 function emptyQueueHtml() {
   return `
     <div class="queue-empty">
-      <div class="queue-empty-icon">${icon('music')}</div>
+      <div class="queue-empty-icon">${icon("music")}</div>
       <h3>The queue is empty</h3>
       <p>Search YouTube or paste a Spotify, YouTube or SoundCloud link. Everyone with this link sees the same queue.</p>
-      <button class="btn btn-primary" type="button" data-act="open-add">${icon('plus')} Add the first song</button>
+      <button class="btn btn-primary" type="button" data-act="open-add">${icon("plus")} Add the first song</button>
     </div>`;
 }
 
@@ -433,7 +445,7 @@ function dividerHtml(playedCount, upcomingCount) {
     <div class="queue-divider" role="separator" aria-label="Played songs end here, ${upcomingCount} songs up next">
       <span class="qd-chip">Played · ${playedCount}</span>
       <span class="qd-line"></span>
-      <span class="qd-label">${icon('arrowDown')} Up next · ${upcomingCount}</span>
+      <span class="qd-label">${icon("arrowDown")} Up next · ${upcomingCount}</span>
     </div>`;
 }
 
@@ -442,37 +454,39 @@ function editPanelHtml(S, t) {
   return `
     <div class="edit-panel">
       <form class="edit-row" data-edit-form novalidate>
-        <input class="input edit-input" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=…" aria-label="New YouTube source URL" value="${esc(e.draft)}" autocomplete="off" autocapitalize="off" spellcheck="false" ${e.busy ? 'disabled' : ''} />
-        <button class="btn btn-primary btn-sm" type="submit" ${e.busy ? 'disabled' : ''}>${e.busy ? '<span class="spinner"></span> Saving…' : 'Save'}</button>
-        <button class="btn btn-ghost btn-sm" type="button" data-act="cancel-edit" ${e.busy ? 'disabled' : ''}>Cancel</button>
+        <input class="input edit-input" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=…" aria-label="New YouTube source URL" value="${esc(e.draft)}" autocomplete="off" autocapitalize="off" spellcheck="false" ${e.busy ? "disabled" : ""} />
+        <button class="btn btn-primary btn-sm" type="submit" ${e.busy ? "disabled" : ""}>${e.busy ? '<span class="spinner"></span> Saving…' : "Save"}</button>
+        <button class="btn btn-ghost btn-sm" type="button" data-act="cancel-edit" ${e.busy ? "disabled" : ""}>Cancel</button>
       </form>
       <div class="edit-current">
         <span>Current source:</span>
-        <a href="${esc(t.sourceUrl)}" target="_blank" rel="noopener noreferrer">${esc(t.sourceUrl)} ${icon('external')}</a>
+        <a href="${esc(t.sourceUrl)}" target="_blank" rel="noopener noreferrer">${esc(t.sourceUrl)} ${icon("external")}</a>
       </div>
-      ${e.error ? `<div class="edit-error">${icon('alert')}<span>${esc(e.error)}</span></div>` : ''}
+      ${e.error ? `<div class="edit-error">${icon("alert")}<span>${esc(e.error)}</span></div>` : ""}
     </div>`;
 }
 
 function trackRowHtml(S, t, ctx) {
-  const { isCurrent, isPlaying, isUpcoming, canUp, canDown, canDrag, editing } = ctx;
-  const classes = ['track'];
-  if (isCurrent) classes.push('is-current');
-  if (isCurrent && isPlaying) classes.push('is-playing');
-  if (t.played) classes.push('is-played');
-  if (S.flashIds.has(t.id)) classes.push('row-enter');
-  if (S.busyTrackId === t.id || S.deletingIds.has(t.id)) classes.push('is-busy');
-  const title = esc(t.title || 'Unknown title');
-  const artist = esc(t.artists || 'Unknown artist');
-  const playLabel = `${isCurrent && isPlaying ? 'Pause' : 'Play'} ${t.title || 'song'}`;
-  const playIcon = isCurrent && isPlaying ? 'pause' : 'play';
-  const duration = t.durationMs > 0 ? fmtMs(t.durationMs) : '';
+  const { isCurrent, isPlaying, isUpcoming, canUp, canDown, canDrag, editing } =
+    ctx;
+  const classes = ["track"];
+  if (isCurrent) classes.push("is-current");
+  if (isCurrent && isPlaying) classes.push("is-playing");
+  if (t.played) classes.push("is-played");
+  if (S.flashIds.has(t.id)) classes.push("row-enter");
+  if (S.busyTrackId === t.id || S.deletingIds.has(t.id))
+    classes.push("is-busy");
+  const title = esc(t.title || "Unknown title");
+  const artist = esc(t.artists || "Unknown artist");
+  const playLabel = `${isCurrent && isPlaying ? "Pause" : "Play"} ${t.title || "song"}`;
+  const playIcon = isCurrent && isPlaying ? "pause" : "play";
+  const duration = t.durationMs > 0 ? fmtMs(t.durationMs) : "";
   return `
-    <div class="${classes.join(' ')}" data-id="${t.id}"${canDrag ? ' draggable="true"' : ''}>
+    <div class="${classes.join(" ")}" data-id="${t.id}"${canDrag ? ' draggable="true"' : ""}>
       <div class="track-lead" aria-hidden="true">
         <span class="track-num">${t.position + 1}</span>
         <span class="eq"><i></i><i></i><i></i></span>
-        <span class="track-check">${icon('check')}</span>
+        <span class="track-check">${icon("check")}</span>
       </div>
       <div class="track-cover cover">${coverImgHtml(t.cover)}</div>
       <div class="track-main">
@@ -487,17 +501,17 @@ function trackRowHtml(S, t, ctx) {
       </div>
       <div class="track-time">${duration}</div>
       <div class="track-actions">
-        <button class="icon-btn track-btn" type="button" data-act="play" aria-label="${esc(playLabel)}" title="${isCurrent && isPlaying ? 'Pause' : 'Play'}">${icon(playIcon)}</button>
+        <button class="icon-btn track-btn" type="button" data-act="play" aria-label="${esc(playLabel)}" title="${isCurrent && isPlaying ? "Pause" : "Play"}">${icon(playIcon)}</button>
         ${
           isUpcoming
-            ? `<button class="icon-btn track-btn" type="button" data-act="up" aria-label="Move up" title="Move up" ${canUp ? '' : 'disabled'}>${icon('up')}</button>
-               <button class="icon-btn track-btn" type="button" data-act="down" aria-label="Move down" title="Move down" ${canDown ? '' : 'disabled'}>${icon('down')}</button>`
-            : ''
+            ? `<button class="icon-btn track-btn" type="button" data-act="up" aria-label="Move up" title="Move up" ${canUp ? "" : "disabled"}>${icon("up")}</button>
+               <button class="icon-btn track-btn" type="button" data-act="down" aria-label="Move down" title="Move down" ${canDown ? "" : "disabled"}>${icon("down")}</button>`
+            : ""
         }
-        <button class="icon-btn track-btn" type="button" data-act="edit" aria-label="Change source URL for ${title}" title="Wrong song? Change its source URL">${icon('link')}</button>
-        <button class="icon-btn track-btn is-danger" type="button" data-act="delete" aria-label="Remove ${title} from the queue" title="Remove from queue">${icon('trash')}</button>
+        <button class="icon-btn track-btn" type="button" data-act="edit" aria-label="Change source URL for ${title}" title="Wrong song? Change its source URL">${icon("link")}</button>
+        <button class="icon-btn track-btn is-danger" type="button" data-act="delete" aria-label="Remove ${title} from the queue" title="Remove from queue">${icon("trash")}</button>
       </div>
-      ${editing ? editPanelHtml(S, t) : ''}
+      ${editing ? editPanelHtml(S, t) : ""}
     </div>`;
 }
 
@@ -505,16 +519,27 @@ function listRenderKey(S) {
   const st = S.state;
   const e = S.editing;
   const tracksKey = st.tracks
-    .map((t) => [t.id, t.position, t.played ? 1 : 0, t.title, t.artists, t.sourceUrl, t.cover, t.durationMs].join('\u0001'))
-    .join('\u0002');
-  const del = Array.from(S.deletingIds).join(',');
-  const opt = (S.optimisticOrder || []).join(',');
-  return `${tracksKey}|${e.trackId ?? ''}|${e.busy ? 'b' : ''}|${e.error || ''}|${st.playback.trackId ?? ''}|${del}|${opt}`;
+    .map((t) =>
+      [
+        t.id,
+        t.position,
+        t.played ? 1 : 0,
+        t.title,
+        t.artists,
+        t.sourceUrl,
+        t.cover,
+        t.durationMs,
+      ].join("\u0001"),
+    )
+    .join("\u0002");
+  const del = Array.from(S.deletingIds).join(",");
+  const opt = (S.optimisticOrder || []).join(",");
+  return `${tracksKey}|${e.trackId ?? ""}|${e.busy ? "b" : ""}|${e.error || ""}|${st.playback.trackId ?? ""}|${del}|${opt}`;
 }
 
 function renderPlaylist(S, { initial = false, force = false } = {}) {
-  const list = S.root.querySelector('#trackList');
-  const scroller = S.root.querySelector('#playlistScroll');
+  const list = S.root.querySelector("#trackList");
+  const scroller = S.root.querySelector("#playlistScroll");
   if (!list || !scroller || !S.state) return;
 
   const key = listRenderKey(S);
@@ -528,10 +553,14 @@ function renderPlaylist(S, { initial = false, force = false } = {}) {
   // Work out whether this render should jump to the newest (bottom) song.
   const prevIds = S.prevIds;
   const nowIds = new Set(tracks.map((t) => t.id));
-  const addedIds = prevIds ? tracks.filter((t) => !prevIds.has(t.id)).map((t) => t.id) : [];
+  const addedIds = prevIds
+    ? tracks.filter((t) => !prevIds.has(t.id)).map((t) => t.id)
+    : [];
   const added = addedIds.length > 0;
   const prevScroll = scroller.scrollTop;
-  const hadFocus = !!document.activeElement && document.activeElement.classList.contains('edit-input');
+  const hadFocus =
+    !!document.activeElement &&
+    document.activeElement.classList.contains("edit-input");
   S.prevIds = nowIds;
 
   if (added && !initial) {
@@ -569,7 +598,7 @@ function renderPlaylist(S, { initial = false, force = false } = {}) {
   // The playing song stays first in "Up next"; nothing can be moved above it.
   const minUpIndex = currentPinned ? 1 : 0;
 
-  let html = '';
+  let html = "";
   for (const t of played) {
     html += trackRowHtml(S, t, {
       isCurrent: false,
@@ -588,7 +617,8 @@ function renderPlaylist(S, { initial = false, force = false } = {}) {
     const isCurrent = t.id === currentId;
     const canUp = !isCurrent && idx - 1 >= minUpIndex;
     const canDown = !isCurrent && idx < upcoming.length - 1;
-    const canDrag = !isCurrent && upcoming.length > 1 && S.editing.trackId == null;
+    const canDrag =
+      !isCurrent && upcoming.length > 1 && S.editing.trackId == null;
     html += trackRowHtml(S, t, {
       isCurrent,
       isPlaying: isCurrent && pb.isPlaying,
@@ -600,13 +630,16 @@ function renderPlaylist(S, { initial = false, force = false } = {}) {
     });
   });
   if (upcoming.length === 0 && played.length > 0) {
-    html += `<div class="queue-end">${icon('checkCircle')}<span>Every song has been played — replay one above or add more.</span></div>`;
+    html += `<div class="queue-end">${icon("checkCircle")}<span>Every song has been played - replay one above or add more.</span></div>`;
   }
   list.innerHTML = html;
 
   // Keep the view pinned to the newest song at the bottom of the queue.
   const pinToBottom = (smooth) => {
-    scroller.scrollTo({ top: scroller.scrollHeight, behavior: smooth && !prefersReducedMotion() ? 'smooth' : 'auto' });
+    scroller.scrollTo({
+      top: scroller.scrollHeight,
+      behavior: smooth && !prefersReducedMotion() ? "smooth" : "auto",
+    });
   };
   if (initial) {
     pinToBottom(false);
@@ -620,37 +653,37 @@ function renderPlaylist(S, { initial = false, force = false } = {}) {
 
   // If the user was typing a replacement URL, keep their focus and caret.
   if (S.editing.trackId != null) {
-    const input = list.querySelector('.edit-input');
+    const input = list.querySelector(".edit-input");
     if (input && hadFocus) {
       input.focus({ preventScroll: true });
       try {
         input.setSelectionRange(input.value.length, input.value.length);
       } catch {}
-      const row = input.closest('.track');
-      if (row) row.scrollIntoView({ block: 'nearest' });
+      const row = input.closest(".track");
+      if (row) row.scrollIntoView({ block: "nearest" });
     }
   }
 }
 
 function updateRowStates(S) {
-  const list = S.root.querySelector('#trackList');
+  const list = S.root.querySelector("#trackList");
   if (!list || !S.state) return;
   const pb = S.state.playback;
   const byId = new Map(S.state.tracks.map((t) => [t.id, t]));
-  list.querySelectorAll('.track').forEach((row) => {
+  list.querySelectorAll(".track").forEach((row) => {
     const id = Number(row.dataset.id);
     const t = byId.get(id);
     if (!t) return;
     const isCurrent = pb.trackId === id;
     const playing = isCurrent && pb.isPlaying;
-    row.classList.toggle('is-current', isCurrent);
-    row.classList.toggle('is-playing', playing);
+    row.classList.toggle("is-current", isCurrent);
+    row.classList.toggle("is-playing", playing);
     const playBtn = row.querySelector('[data-act="play"]');
     if (playBtn) {
-      playBtn.innerHTML = icon(playing ? 'pause' : 'play');
-      const label = `${playing ? 'Pause' : 'Play'} ${t.title || 'song'}`;
-      playBtn.setAttribute('aria-label', label);
-      playBtn.title = playing ? 'Pause' : 'Play';
+      playBtn.innerHTML = icon(playing ? "pause" : "play");
+      const label = `${playing ? "Pause" : "Play"} ${t.title || "song"}`;
+      playBtn.setAttribute("aria-label", label);
+      playBtn.title = playing ? "Pause" : "Play";
     }
   });
 }
@@ -681,11 +714,14 @@ function applyResult(S, data) {
 
 async function playbackAction(S, body, { silent = false } = {}) {
   try {
-    const data = await api(`/jams/${S.code}/playback`, { method: 'POST', body });
+    const data = await api(`/jams/${S.code}/playback`, {
+      method: "POST",
+      body,
+    });
     applyResult(S, data);
     return true;
   } catch (err) {
-    if (!silent) toast(err.message || 'Playback request failed', 'error');
+    if (!silent) toast(err.message || "Playback request failed", "error");
     return false;
   }
 }
@@ -693,20 +729,23 @@ async function playbackAction(S, body, { silent = false } = {}) {
 async function toggleRowPlay(S, id) {
   const pb = S.state.playback;
   if (pb.trackId === id) {
-    if (pb.isPlaying) await playbackAction(S, { action: 'pause' });
-    else await playbackAction(S, { action: 'resume' });
+    if (pb.isPlaying) await playbackAction(S, { action: "pause" });
+    else await playbackAction(S, { action: "resume" });
   } else {
-    await playbackAction(S, { action: 'play', trackId: id });
+    await playbackAction(S, { action: "play", trackId: id });
   }
 }
 
 async function reorderUpcoming(S, ids) {
   try {
-    const data = await api(`/jams/${S.code}/reorder`, { method: 'POST', body: { ids } });
+    const data = await api(`/jams/${S.code}/reorder`, {
+      method: "POST",
+      body: { ids },
+    });
     applyResult(S, data);
     return true;
   } catch (err) {
-    toast(err.message || 'Could not reorder the queue', 'error');
+    toast(err.message || "Could not reorder the queue", "error");
     // Pull a fresh state so the list matches the server again.
     pollNow(S);
     return false;
@@ -740,25 +779,25 @@ function moveTrack(S, id, dir) {
 function startEdit(S, id) {
   const t = trackById(S, id);
   if (!t) return;
-  S.editing = { trackId: id, draft: t.sourceUrl, busy: false, error: '' };
+  S.editing = { trackId: id, draft: t.sourceUrl, busy: false, error: "" };
   S.optimisticOrder = null;
   renderPlaylist(S, { force: true });
   updateRowStates(S);
-  const input = S.root.querySelector('.edit-input');
+  const input = S.root.querySelector(".edit-input");
   if (input) {
     input.focus();
     try {
       input.select();
     } catch {}
-    const row = input.closest('.track');
-    if (row) row.scrollIntoView({ block: 'nearest' });
+    const row = input.closest(".track");
+    if (row) row.scrollIntoView({ block: "nearest" });
   }
 }
 
 function cancelEdit(S) {
   if (S.editing.trackId == null) return;
   const id = S.editing.trackId;
-  S.editing = { trackId: null, draft: '', busy: false, error: '' };
+  S.editing = { trackId: null, draft: "", busy: false, error: "" };
   renderPlaylist(S, { force: true });
   updateRowStates(S);
   // Return focus to the row's edit button so keyboard users keep their place.
@@ -776,50 +815,56 @@ async function saveEdit(S) {
   }
   const draft = e.draft.trim();
   if (!draft) {
-    e.error = 'Paste a YouTube link to use as the new source.';
+    e.error = "Paste a YouTube link to use as the new source.";
     renderPlaylist(S, { force: true });
     return;
   }
   if (draft === t.sourceUrl) {
-    S.editing = { trackId: null, draft: '', busy: false, error: '' };
+    S.editing = { trackId: null, draft: "", busy: false, error: "" };
     renderPlaylist(S, { force: true });
     updateRowStates(S);
     return;
   }
   e.busy = true;
-  e.error = '';
+  e.error = "";
   renderPlaylist(S, { force: true });
 
   try {
-    const meta = await api('/resolve-url', { method: 'POST', body: { url: draft } });
+    const meta = await api("/resolve-url", {
+      method: "POST",
+      body: { url: draft },
+    });
     if (S.destroyed || S.editing.trackId !== e.trackId) return;
     const patch = {
       sourceUrl: meta.sourceUrl || draft,
       title: (meta.title && meta.title.trim()) || t.title,
       artists: (meta.artists && meta.artists.trim()) || t.artists,
-      cover: meta.cover || t.cover || '',
+      cover: meta.cover || t.cover || "",
     };
     if (meta.durationMs > 0) patch.durationMs = meta.durationMs;
-    const data = await api(`/jams/${S.code}/tracks/${t.id}`, { method: 'PATCH', body: patch });
+    const data = await api(`/jams/${S.code}/tracks/${t.id}`, {
+      method: "PATCH",
+      body: patch,
+    });
     if (S.destroyed) return;
     if (S.editing.trackId === e.trackId) {
-      S.editing = { trackId: null, draft: '', busy: false, error: '' };
+      S.editing = { trackId: null, draft: "", busy: false, error: "" };
     }
     S.flashIds.add(t.id);
     applyResult(S, data);
     renderPlaylist(S, { force: true });
     updateRowStates(S);
-    toast('Source link updated', 'success');
+    toast("Source link updated", "success");
   } catch (err) {
     if (S.destroyed) return;
     if (S.editing.trackId === e.trackId) {
       e.busy = false;
-      e.error = err.message || 'Could not update the source link';
+      e.error = err.message || "Could not update the source link";
       renderPlaylist(S, { force: true });
-      const input = S.root.querySelector('.edit-input');
+      const input = S.root.querySelector(".edit-input");
       if (input) input.focus({ preventScroll: true });
     } else {
-      toast(err.message || 'Could not update the source link', 'error');
+      toast(err.message || "Could not update the source link", "error");
     }
   }
 }
@@ -827,127 +872,133 @@ async function saveEdit(S) {
 async function deleteTrack(S, id) {
   const t = trackById(S, id);
   if (!t) return;
-  const ok = window.confirm(`Remove "${t.title || 'this song'}" from the queue?`);
+  const ok = window.confirm(
+    `Remove "${t.title || "this song"}" from the queue?`,
+  );
   if (!ok) return;
   S.deletingIds.add(id);
-  if (S.editing.trackId === id) S.editing = { trackId: null, draft: '', busy: false, error: '' };
+  if (S.editing.trackId === id)
+    S.editing = { trackId: null, draft: "", busy: false, error: "" };
   renderPlaylist(S, { force: true });
   try {
-    const data = await api(`/jams/${S.code}/tracks/${id}`, { method: 'DELETE' });
+    const data = await api(`/jams/${S.code}/tracks/${id}`, {
+      method: "DELETE",
+    });
     S.deletingIds.delete(id);
     applyResult(S, data);
     renderPlaylist(S, { force: true });
     updateRowStates(S);
-    toast('Removed from the queue', 'info', { timeout: 2400 });
+    toast("Removed from the queue", "info", { timeout: 2400 });
   } catch (err) {
     S.deletingIds.delete(id);
     renderPlaylist(S, { force: true });
     if (err.status === 404) {
-      toast('That song was already removed', 'info');
+      toast("That song was already removed", "info");
       pollNow(S);
     } else {
-      toast(err.message || 'Could not remove the song', 'error');
+      toast(err.message || "Could not remove the song", "error");
     }
   }
 }
 
 function clearDropMarks(list) {
-  list.querySelectorAll('.drop-before, .drop-after').forEach((el) => {
-    el.classList.remove('drop-before', 'drop-after');
+  list.querySelectorAll(".drop-before, .drop-after").forEach((el) => {
+    el.classList.remove("drop-before", "drop-after");
   });
 }
 
 function bindPlaylistEvents(S) {
-  const list = S.root.querySelector('#trackList');
+  const list = S.root.querySelector("#trackList");
   if (!list) return;
 
-  list.addEventListener('click', (e) => {
-    const actBtn = e.target.closest('[data-act]');
+  list.addEventListener("click", (e) => {
+    const actBtn = e.target.closest("[data-act]");
     if (actBtn) {
       const act = actBtn.dataset.act;
-      if (act === 'open-add') {
+      if (act === "open-add") {
         openSheet(S);
         return;
       }
-      const row = actBtn.closest('.track');
+      const row = actBtn.closest(".track");
       const id = row ? Number(row.dataset.id) : null;
       if (id == null) return;
-      if (act === 'play') {
+      if (act === "play") {
         unlockAudio(S);
         toggleRowPlay(S, id);
-      } else if (act === 'up') {
+      } else if (act === "up") {
         moveTrack(S, id, -1);
-      } else if (act === 'down') {
+      } else if (act === "down") {
         moveTrack(S, id, 1);
-      } else if (act === 'edit') {
+      } else if (act === "edit") {
         if (S.editing.trackId === id) cancelEdit(S);
         else startEdit(S, id);
-      } else if (act === 'cancel-edit') {
+      } else if (act === "cancel-edit") {
         cancelEdit(S);
-      } else if (act === 'delete') {
+      } else if (act === "delete") {
         deleteTrack(S, id);
       }
       return;
     }
     // Clicking the body of a row plays / pauses that song.
-    if (e.target.closest('.edit-panel')) return;
-    const row = e.target.closest('.track');
+    if (e.target.closest(".edit-panel")) return;
+    const row = e.target.closest(".track");
     if (!row) return;
     const id = Number(row.dataset.id);
     if (!id) return;
     if (S.editing.trackId != null) {
       if (S.editing.trackId === id) return;
-      S.editing = { trackId: null, draft: '', busy: false, error: '' };
+      S.editing = { trackId: null, draft: "", busy: false, error: "" };
       renderPlaylist(S, { force: true });
     }
     unlockAudio(S);
     toggleRowPlay(S, id);
   });
 
-  list.addEventListener('submit', (e) => {
-    const form = e.target.closest('[data-edit-form]');
+  list.addEventListener("submit", (e) => {
+    const form = e.target.closest("[data-edit-form]");
     if (!form) return;
     e.preventDefault();
     saveEdit(S);
   });
 
-  list.addEventListener('input', (e) => {
-    if (e.target.classList.contains('edit-input')) {
+  list.addEventListener("input", (e) => {
+    if (e.target.classList.contains("edit-input")) {
       S.editing.draft = e.target.value;
       if (S.editing.error) {
-        S.editing.error = '';
-        const errEl = e.target.closest('.track')?.querySelector('.edit-error');
+        S.editing.error = "";
+        const errEl = e.target.closest(".track")?.querySelector(".edit-error");
         if (errEl) errEl.remove();
       }
     }
   });
 
-  list.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && e.target.classList.contains('edit-input')) {
+  list.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && e.target.classList.contains("edit-input")) {
       e.preventDefault();
       cancelEdit(S);
     }
   });
 
   // ---- Drag & drop reorder (desktop / pointer devices) ----
-  list.addEventListener('dragstart', (e) => {
-    const row = e.target.closest && e.target.closest('.track');
-    if (!row || row.getAttribute('draggable') !== 'true') return;
+  list.addEventListener("dragstart", (e) => {
+    const row = e.target.closest && e.target.closest(".track");
+    if (!row || row.getAttribute("draggable") !== "true") return;
     const id = Number(row.dataset.id);
     S.drag = { id, overId: null, place: null };
-    row.classList.add('is-dragging');
+    row.classList.add("is-dragging");
     try {
-      e.dataTransfer.effectAllowed = 'move';
-      e.dataTransfer.setData('text/plain', String(id));
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", String(id));
     } catch {}
   });
 
-  list.addEventListener('dragover', (e) => {
+  list.addEventListener("dragover", (e) => {
     if (!S.drag) return;
-    const row = e.target.closest && e.target.closest('.track');
+    const row = e.target.closest && e.target.closest(".track");
     if (!row) return;
     const overId = Number(row.dataset.id);
-    const droppable = row.getAttribute('draggable') === 'true' && overId !== S.drag.id;
+    const droppable =
+      row.getAttribute("draggable") === "true" && overId !== S.drag.id;
     clearDropMarks(list);
     if (!droppable) {
       S.drag.overId = null;
@@ -956,16 +1007,16 @@ function bindPlaylistEvents(S) {
     }
     e.preventDefault();
     try {
-      e.dataTransfer.dropEffect = 'move';
+      e.dataTransfer.dropEffect = "move";
     } catch {}
     const rect = row.getBoundingClientRect();
-    const place = e.clientY < rect.top + rect.height / 2 ? 'before' : 'after';
-    row.classList.add(place === 'before' ? 'drop-before' : 'drop-after');
+    const place = e.clientY < rect.top + rect.height / 2 ? "before" : "after";
+    row.classList.add(place === "before" ? "drop-before" : "drop-after");
     S.drag.overId = overId;
     S.drag.place = place;
   });
 
-  list.addEventListener('dragleave', (e) => {
+  list.addEventListener("dragleave", (e) => {
     if (!S.drag) return;
     if (e.relatedTarget && list.contains(e.relatedTarget)) return;
     clearDropMarks(list);
@@ -973,7 +1024,7 @@ function bindPlaylistEvents(S) {
     S.drag.place = null;
   });
 
-  list.addEventListener('drop', (e) => {
+  list.addEventListener("drop", (e) => {
     if (!S.drag) return;
     e.preventDefault();
     const drag = S.drag;
@@ -990,9 +1041,9 @@ function bindPlaylistEvents(S) {
     const without = ids.filter((x) => x !== drag.id);
     const overIdx = without.indexOf(drag.overId);
     if (overIdx < 0) return;
-    const insertAt = drag.place === 'after' ? overIdx + 1 : overIdx;
+    const insertAt = drag.place === "after" ? overIdx + 1 : overIdx;
     without.splice(insertAt, 0, drag.id);
-    if (without.join(',') === ids.join(',')) return;
+    if (without.join(",") === ids.join(",")) return;
     S.optimisticOrder = without.slice();
     renderPlaylist(S, { force: true });
     updateRowStates(S);
@@ -1006,10 +1057,12 @@ function bindPlaylistEvents(S) {
     });
   });
 
-  list.addEventListener('dragend', () => {
+  list.addEventListener("dragend", () => {
     S.drag = null;
     clearDropMarks(list);
-    list.querySelectorAll('.is-dragging').forEach((el) => el.classList.remove('is-dragging'));
+    list
+      .querySelectorAll(".is-dragging")
+      .forEach((el) => el.classList.remove("is-dragging"));
   });
 }
 
@@ -1033,7 +1086,13 @@ function serverPositionMs(S) {
 function audioDurationMs(S, cur) {
   if (cur && cur.durationMs > 0) return cur.durationMs;
   const a = S.audio;
-  if (a && S.audioKey && S.audioKey.startsWith(`${cur.id}|`) && Number.isFinite(a.duration) && a.duration > 0) {
+  if (
+    a &&
+    S.audioKey &&
+    S.audioKey.startsWith(`${cur.id}|`) &&
+    Number.isFinite(a.duration) &&
+    a.duration > 0
+  ) {
     return Math.round(a.duration * 1000);
   }
   return 0;
@@ -1046,9 +1105,11 @@ function currentDurationMs(S) {
 }
 
 function initAudio(S) {
-  const storedVol = Number(storageGet('ytjam.volume', '0.8'));
-  S.volume = Number.isFinite(storedVol) ? Math.max(0, Math.min(1, storedVol)) : 0.8;
-  S.muted = storageGet('ytjam.muted', '0') === '1';
+  const storedVol = Number(storageGet("ytjam.volume", "0.8"));
+  S.volume = Number.isFinite(storedVol)
+    ? Math.max(0, Math.min(1, storedVol))
+    : 0.8;
+  S.muted = storageGet("ytjam.muted", "0") === "1";
   S.audioUnlocked = false;
   S.pendingSeekMs = null;
   S.audioFailures = 0;
@@ -1058,13 +1119,13 @@ function initAudio(S) {
   S.lastDriftCheck = 0;
 
   const a = new Audio();
-  a.preload = 'auto';
+  a.preload = "auto";
   a.volume = S.volume;
   a.muted = S.muted;
-  a.setAttribute('playsinline', '');
+  a.setAttribute("playsinline", "");
   S.audio = a;
 
-  a.addEventListener('loadedmetadata', () => {
+  a.addEventListener("loadedmetadata", () => {
     if (S.destroyed || !S.audioKey) return;
     if (S.pendingSeekMs != null) {
       const target = S.pendingSeekMs;
@@ -1077,24 +1138,24 @@ function initAudio(S) {
     syncAudio(S);
     updateProgressUI(S);
   });
-  a.addEventListener('durationchange', () => {
+  a.addEventListener("durationchange", () => {
     if (!S.destroyed) updateProgressUI(S);
   });
-  a.addEventListener('playing', () => {
+  a.addEventListener("playing", () => {
     if (S.destroyed) return;
     S.needsGesture = false;
     if (S.audioFailed && S.audioFailed !== S.audioKey) S.audioFailed = null;
     updateListenBanner(S);
     updatePlayButton(S);
   });
-  a.addEventListener('pause', () => {
+  a.addEventListener("pause", () => {
     // Local pause events also fire when we swap sources or pause to follow the
     // server; the banner state is recomputed from the shared state.
   });
-  a.addEventListener('waiting', () => {
+  a.addEventListener("waiting", () => {
     if (!S.destroyed) S.audioStalled = true;
   });
-  a.addEventListener('canplay', () => {
+  a.addEventListener("canplay", () => {
     if (S.destroyed) return;
     S.audioStalled = false;
     // If we stalled long enough to drift, snap back to the shared position.
@@ -1103,17 +1164,23 @@ function initAudio(S) {
       if (cur) {
         const target = serverPositionMs(S);
         const dur = audioDurationMs(S, cur);
-        const safe = dur > 0 ? Math.min(target, Math.max(0, dur - 600)) : target;
-        if (Math.abs(a.currentTime * 1000 - safe) > DRIFT_LIMIT_S * 1000 && !a.seeking) setAudioTime(a, safe);
+        const safe =
+          dur > 0 ? Math.min(target, Math.max(0, dur - 600)) : target;
+        if (
+          Math.abs(a.currentTime * 1000 - safe) > DRIFT_LIMIT_S * 1000 &&
+          !a.seeking
+        )
+          setAudioTime(a, safe);
       }
     }
   });
-  a.addEventListener('error', () => {
+  a.addEventListener("error", () => {
     if (!S.destroyed) handleAudioError(S);
   });
-  a.addEventListener('ended', () => {
+  a.addEventListener("ended", () => {
     if (S.destroyed || !S.audioKey) return;
-    if (S.state && S.state.playback.isPlaying) reportEnded(S, S.state.playback.trackId);
+    if (S.state && S.state.playback.isPlaying)
+      reportEnded(S, S.state.playback.trackId);
   });
 }
 
@@ -1123,7 +1190,7 @@ function teardownAudio(S) {
   if (!a) return;
   try {
     a.pause();
-    a.removeAttribute('src');
+    a.removeAttribute("src");
     a.load();
   } catch {}
   S.audio = null;
@@ -1149,7 +1216,7 @@ function unlockAudio(S) {
       a.volume = 0;
       a.muted = false;
       const p = a.play();
-      if (p && typeof p.catch === 'function') {
+      if (p && typeof p.catch === "function") {
         p.catch(() => {
           if (S.audio && !S.audioKey) {
             S.audio.volume = S.volume;
@@ -1171,17 +1238,20 @@ function tryPlay(S) {
   } catch {
     return;
   }
-  if (p && typeof p.then === 'function') {
+  if (p && typeof p.then === "function") {
     p.catch((err) => {
       if (S.destroyed) return;
       const name = err && err.name;
-      if (name === 'AbortError') return; // superseded by pause / new source
-      if (name === 'NotAllowedError' || (err && /not allowed|user gesture|interact/i.test(err.message || ''))) {
+      if (name === "AbortError") return; // superseded by pause / new source
+      if (
+        name === "NotAllowedError" ||
+        (err && /not allowed|user gesture|interact/i.test(err.message || ""))
+      ) {
         S.needsGesture = true;
         updateListenBanner(S);
         return;
       }
-      // NotSupportedError etc. — the error event normally reports these too.
+      // NotSupportedError etc. - the error event normally reports these too.
     });
   }
 }
@@ -1202,7 +1272,7 @@ function syncAudio(S, { gesture = false } = {}) {
       S.audioKey = null;
       try {
         a.pause();
-        a.removeAttribute('src');
+        a.removeAttribute("src");
         a.load();
       } catch {}
     }
@@ -1267,7 +1337,10 @@ function syncAudio(S, { gesture = false } = {}) {
 
   const durMs = audioDurationMs(S, cur);
   const target = clipToDuration(posMs, durMs);
-  if (!a.seeking && Math.abs(a.currentTime * 1000 - target) > DRIFT_LIMIT_S * 1000) {
+  if (
+    !a.seeking &&
+    Math.abs(a.currentTime * 1000 - target) > DRIFT_LIMIT_S * 1000
+  ) {
     setAudioTime(a, target);
   }
   if (a.paused || a.ended) tryPlay(S);
@@ -1288,7 +1361,9 @@ function handleAudioError(S) {
       if (!cur) return;
       const el = S.audio;
       S.pendingSeekMs = serverPositionMs(S);
-      el.src = apiUrl(`/stream?source_url=${encodeURIComponent(cur.sourceUrl)}&retry=${Date.now()}`);
+      el.src = apiUrl(
+        `/stream?source_url=${encodeURIComponent(cur.sourceUrl)}&retry=${Date.now()}`,
+      );
       try {
         el.load();
       } catch {}
@@ -1301,18 +1376,22 @@ function handleAudioError(S) {
   updateListenBanner(S);
   const cur = currentTrack(S);
   toast(
-    `Couldn't play "${(cur && cur.title) || 'this song'}" — its source link may be broken. Change the link or skip it.`,
-    'error',
+    `Couldn't play "${(cur && cur.title) || "this song"}" - its source link may be broken. Change the link or skip it.`,
+    "error",
     { timeout: 5600 },
   );
 }
 
 function updateListenBanner(S) {
-  const banner = S.root.querySelector('#listenBanner');
+  const banner = S.root.querySelector("#listenBanner");
   if (!banner) return;
   const pb = S.state ? S.state.playback : null;
   const cur = currentTrack(S);
-  const failed = !!(S.audioFailed && S.audioKey && S.audioFailed === S.audioKey);
+  const failed = !!(
+    S.audioFailed &&
+    S.audioKey &&
+    S.audioFailed === S.audioKey
+  );
   const show = !!(pb && pb.isPlaying && cur && S.needsGesture && !failed);
   banner.hidden = !show;
 }
@@ -1323,49 +1402,64 @@ function updateListenBanner(S) {
 
 function updatePlayButton(S) {
   const pb = S.state ? S.state.playback : null;
-  const playIcon = S.root.querySelector('#playIcon');
-  const playBtn = S.root.querySelector('#playBtn');
+  const playIcon = S.root.querySelector("#playIcon");
+  const playBtn = S.root.querySelector("#playBtn");
   if (!pb || !playIcon || !playBtn) return;
   const playing = !!pb.isPlaying;
-  playIcon.innerHTML = icon(playing ? 'pause' : 'play');
-  playBtn.setAttribute('aria-label', playing ? 'Pause for everyone' : 'Play for everyone');
-  playBtn.title = playing ? 'Pause' : 'Play';
+  playIcon.innerHTML = icon(playing ? "pause" : "play");
+  playBtn.setAttribute(
+    "aria-label",
+    playing ? "Pause for everyone" : "Play for everyone",
+  );
+  playBtn.title = playing ? "Pause" : "Play";
   const cur = currentTrack(S);
   const hasUpcoming = S.state.tracks.some((t) => !t.played);
   const canPlay = !!cur || hasUpcoming;
   playBtn.disabled = playing ? !cur : !canPlay;
-  const player = S.root.querySelector('#player');
-  if (player) player.classList.toggle('is-playing', playing);
+  const player = S.root.querySelector("#player");
+  if (player) player.classList.toggle("is-playing", playing);
 }
 
 function updatePlayerBar(S) {
   if (!S.state) return;
   const pb = S.state.playback;
   const cur = currentTrack(S);
-  const player = S.root.querySelector('#player');
-  const img = S.root.querySelector('#playerCoverImg');
-  const cover = S.root.querySelector('#playerCover');
-  const titleEl = S.root.querySelector('#playerTitle');
-  const artistEl = S.root.querySelector('#playerArtist');
-  const prevBtn = S.root.querySelector('#prevBtn');
-  const nextBtn = S.root.querySelector('#nextBtn');
-  if (!player || !img || !cover || !titleEl || !artistEl || !prevBtn || !nextBtn) return;
+  const player = S.root.querySelector("#player");
+  const img = S.root.querySelector("#playerCoverImg");
+  const cover = S.root.querySelector("#playerCover");
+  const titleEl = S.root.querySelector("#playerTitle");
+  const artistEl = S.root.querySelector("#playerArtist");
+  const prevBtn = S.root.querySelector("#prevBtn");
+  const nextBtn = S.root.querySelector("#nextBtn");
+  if (
+    !player ||
+    !img ||
+    !cover ||
+    !titleEl ||
+    !artistEl ||
+    !prevBtn ||
+    !nextBtn
+  )
+    return;
 
-  player.classList.toggle('is-empty', !cur);
-  cover.classList.toggle('is-empty', !cur);
+  player.classList.toggle("is-empty", !cur);
+  cover.classList.toggle("is-empty", !cur);
   if (cur) {
-    if (titleEl.textContent !== (cur.title || 'Unknown title')) titleEl.textContent = cur.title || 'Unknown title';
-    const artist = cur.artists || 'Unknown artist';
+    if (titleEl.textContent !== (cur.title || "Unknown title"))
+      titleEl.textContent = cur.title || "Unknown title";
+    const artist = cur.artists || "Unknown artist";
     if (artistEl.textContent !== artist) artistEl.textContent = artist;
   } else {
     const hasUpcoming = S.state.tracks.some((t) => !t.played);
-    const t = hasUpcoming ? 'Nothing playing' : 'Nothing playing';
-    const a = hasUpcoming ? 'Press play to start the first song up next' : 'Add a song and press play';
+    const t = hasUpcoming ? "Nothing playing" : "Nothing playing";
+    const a = hasUpcoming
+      ? "Press play to start the first song up next"
+      : "Add a song and press play";
     if (titleEl.textContent !== t) titleEl.textContent = t;
     if (artistEl.textContent !== a) artistEl.textContent = a;
   }
   // Cover art (small cache so we don't reload the same image each poll)
-  const url = cur ? cur.cover || '' : '';
+  const url = cur ? cur.cover || "" : "";
   if (img.dataset.url !== url) {
     img.dataset.url = url;
     if (url) {
@@ -1373,7 +1467,7 @@ function updatePlayerBar(S) {
       img.src = url;
     } else {
       img.hidden = true;
-      img.removeAttribute('src');
+      img.removeAttribute("src");
     }
   }
   prevBtn.disabled = !cur;
@@ -1383,11 +1477,11 @@ function updatePlayerBar(S) {
 
 function updateProgressUI(S) {
   if (!S.state) return;
-  const fill = S.root.querySelector('#progressFill');
-  const thumb = S.root.querySelector('#progressThumb');
-  const curEl = S.root.querySelector('#timeCur');
-  const durEl = S.root.querySelector('#timeDur');
-  const progress = S.root.querySelector('#progress');
+  const fill = S.root.querySelector("#progressFill");
+  const thumb = S.root.querySelector("#progressThumb");
+  const curEl = S.root.querySelector("#timeCur");
+  const durEl = S.root.querySelector("#timeDur");
+  const progress = S.root.querySelector("#progress");
   if (!fill || !thumb || !curEl || !durEl || !progress) return;
 
   const cur = currentTrack(S);
@@ -1421,14 +1515,19 @@ function updateProgressUI(S) {
 
   const curText = fmtMs(posMs);
   if (curEl.textContent !== curText) curEl.textContent = curText;
-  const durText = durMs > 0 ? fmtMs(durMs) : '0:00';
+  const durText = durMs > 0 ? fmtMs(durMs) : "0:00";
   if (durEl.textContent !== durText) durEl.textContent = durText;
 
-  progress.classList.toggle('is-disabled', !cur);
-  progress.setAttribute('aria-disabled', cur ? 'false' : 'true');
-  progress.setAttribute('aria-valuemax', String(Math.round(durMs / 1000)));
-  progress.setAttribute('aria-valuenow', String(Math.round(posMs / 1000)));
-  progress.setAttribute('aria-valuetext', cur ? `${fmtMs(posMs)} of ${durMs > 0 ? fmtMs(durMs) : 'unknown length'}` : 'Nothing playing');
+  progress.classList.toggle("is-disabled", !cur);
+  progress.setAttribute("aria-disabled", cur ? "false" : "true");
+  progress.setAttribute("aria-valuemax", String(Math.round(durMs / 1000)));
+  progress.setAttribute("aria-valuenow", String(Math.round(posMs / 1000)));
+  progress.setAttribute(
+    "aria-valuetext",
+    cur
+      ? `${fmtMs(posMs)} of ${durMs > 0 ? fmtMs(durMs) : "unknown length"}`
+      : "Nothing playing",
+  );
 }
 
 function applyVolume(S) {
@@ -1437,22 +1536,23 @@ function applyVolume(S) {
     a.volume = Math.max(0, Math.min(1, S.volume));
     a.muted = !!S.muted;
   }
-  const slider = S.root.querySelector('#volume');
-  if (slider && document.activeElement !== slider) slider.value = String(S.volume);
-  const btn = S.root.querySelector('#muteBtn');
+  const slider = S.root.querySelector("#volume");
+  if (slider && document.activeElement !== slider)
+    slider.value = String(S.volume);
+  const btn = S.root.querySelector("#muteBtn");
   if (btn) {
     const silent = S.muted || S.volume === 0;
-    btn.innerHTML = icon(silent ? 'mute' : 'volume');
-    btn.setAttribute('aria-label', silent ? 'Unmute' : 'Mute');
-    btn.title = silent ? 'Unmute' : 'Mute';
+    btn.innerHTML = icon(silent ? "mute" : "volume");
+    btn.setAttribute("aria-label", silent ? "Unmute" : "Mute");
+    btn.title = silent ? "Unmute" : "Mute";
   }
 }
 
 async function togglePlay(S) {
   if (!S.state) return;
   const pb = S.state.playback;
-  if (pb.isPlaying) await playbackAction(S, { action: 'pause' });
-  else await playbackAction(S, { action: 'resume' });
+  if (pb.isPlaying) await playbackAction(S, { action: "pause" });
+  else await playbackAction(S, { action: "resume" });
 }
 
 async function reportEnded(S, trackId) {
@@ -1463,8 +1563,8 @@ async function reportEnded(S, trackId) {
   S.endCooldownUntil = now + 2500;
   try {
     const data = await api(`/jams/${S.code}/playback`, {
-      method: 'POST',
-      body: { action: 'next', trackId },
+      method: "POST",
+      body: { action: "next", trackId },
       signal: S.docAbort.signal,
     });
     if (S.destroyed) return;
@@ -1523,49 +1623,53 @@ async function commitSeek(S, posMs) {
     if (a.readyState >= 1) setAudioTime(a, target);
     else S.pendingSeekMs = target;
   }
-  await playbackAction(S, { action: 'seek', positionMs: target }, { silent: false });
+  await playbackAction(
+    S,
+    { action: "seek", positionMs: target },
+    { silent: false },
+  );
 }
 
 function bindPlaybackControls(S) {
   const root = S.root;
-  const playBtn = root.querySelector('#playBtn');
-  const prevBtn = root.querySelector('#prevBtn');
-  const nextBtn = root.querySelector('#nextBtn');
-  const muteBtn = root.querySelector('#muteBtn');
-  const volume = root.querySelector('#volume');
-  const banner = root.querySelector('#listenBanner');
-  const img = root.querySelector('#playerCoverImg');
-  const progress = root.querySelector('#progress');
+  const playBtn = root.querySelector("#playBtn");
+  const prevBtn = root.querySelector("#prevBtn");
+  const nextBtn = root.querySelector("#nextBtn");
+  const muteBtn = root.querySelector("#muteBtn");
+  const volume = root.querySelector("#volume");
+  const banner = root.querySelector("#listenBanner");
+  const img = root.querySelector("#playerCoverImg");
+  const progress = root.querySelector("#progress");
 
   if (img) {
-    img.addEventListener('error', () => {
+    img.addEventListener("error", () => {
       img.hidden = true;
     });
-    img.addEventListener('load', () => {
-      img.hidden = !img.getAttribute('src');
+    img.addEventListener("load", () => {
+      img.hidden = !img.getAttribute("src");
     });
   }
 
   if (playBtn) {
-    playBtn.addEventListener('click', () => {
+    playBtn.addEventListener("click", () => {
       unlockAudio(S);
       togglePlay(S);
     });
   }
   if (prevBtn) {
-    prevBtn.addEventListener('click', () => {
+    prevBtn.addEventListener("click", () => {
       unlockAudio(S);
-      playbackAction(S, { action: 'prev' });
+      playbackAction(S, { action: "prev" });
     });
   }
   if (nextBtn) {
-    nextBtn.addEventListener('click', () => {
+    nextBtn.addEventListener("click", () => {
       unlockAudio(S);
-      playbackAction(S, { action: 'next' });
+      playbackAction(S, { action: "next" });
     });
   }
   if (banner) {
-    banner.addEventListener('click', () => {
+    banner.addEventListener("click", () => {
       S.audioFailed = null;
       S.audioFailures = 0;
       S.needsGesture = true;
@@ -1574,49 +1678,49 @@ function bindPlaybackControls(S) {
     });
   }
   if (muteBtn) {
-    muteBtn.addEventListener('click', () => {
+    muteBtn.addEventListener("click", () => {
       S.muted = !S.muted;
       if (!S.muted && S.volume === 0) S.volume = 0.6;
-      storageSet('ytjam.muted', S.muted ? '1' : '0');
-      storageSet('ytjam.volume', S.volume);
+      storageSet("ytjam.muted", S.muted ? "1" : "0");
+      storageSet("ytjam.volume", S.volume);
       applyVolume(S);
     });
   }
   if (volume) {
-    volume.addEventListener('input', () => {
+    volume.addEventListener("input", () => {
       const v = Number(volume.value);
       S.volume = Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0.8;
       if (S.volume > 0) S.muted = false;
-      storageSet('ytjam.volume', S.volume);
-      storageSet('ytjam.muted', S.muted ? '1' : '0');
+      storageSet("ytjam.volume", S.volume);
+      storageSet("ytjam.muted", S.muted ? "1" : "0");
       applyVolume(S);
     });
   }
   applyVolume(S);
 
   if (!progress) return;
-  const trackEl = progress.querySelector('.progress-track');
+  const trackEl = progress.querySelector(".progress-track");
   const ratioFromEvent = (ev) => {
     const rect = trackEl.getBoundingClientRect();
     if (rect.width <= 0) return 0;
     return Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
   };
 
-  progress.addEventListener('pointerdown', (ev) => {
-    if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+  progress.addEventListener("pointerdown", (ev) => {
+    if (ev.pointerType === "mouse" && ev.button !== 0) return;
     const durMs = currentDurationMs(S);
     if (!(durMs > 0)) return;
     ev.preventDefault();
     const ratio = ratioFromEvent(ev);
     S.seeking = { pointerId: ev.pointerId, durMs, ratio, posMs: ratio * durMs };
-    progress.classList.add('is-dragging');
+    progress.classList.add("is-dragging");
     try {
       progress.setPointerCapture(ev.pointerId);
     } catch {}
     updateProgressUI(S);
   });
 
-  progress.addEventListener('pointermove', (ev) => {
+  progress.addEventListener("pointermove", (ev) => {
     if (!S.seeking || ev.pointerId !== S.seeking.pointerId) return;
     const ratio = ratioFromEvent(ev);
     S.seeking.ratio = ratio;
@@ -1625,32 +1729,38 @@ function bindPlaybackControls(S) {
   });
 
   const endDrag = (ev, commit) => {
-    if (!S.seeking || (ev.pointerId != null && ev.pointerId !== S.seeking.pointerId)) return;
+    if (
+      !S.seeking ||
+      (ev.pointerId != null && ev.pointerId !== S.seeking.pointerId)
+    )
+      return;
     const posMs = S.seeking.posMs;
     S.seeking = null;
-    progress.classList.remove('is-dragging');
+    progress.classList.remove("is-dragging");
     try {
       if (ev.pointerId != null) progress.releasePointerCapture(ev.pointerId);
     } catch {}
     if (commit) commitSeek(S, posMs);
     else updateProgressUI(S);
   };
-  progress.addEventListener('pointerup', (ev) => endDrag(ev, true));
-  progress.addEventListener('pointercancel', (ev) => endDrag(ev, false));
-  progress.addEventListener('lostpointercapture', (ev) => {
+  progress.addEventListener("pointerup", (ev) => endDrag(ev, true));
+  progress.addEventListener("pointercancel", (ev) => endDrag(ev, false));
+  progress.addEventListener("lostpointercapture", (ev) => {
     if (S.seeking && ev.pointerId === S.seeking.pointerId) endDrag(ev, true);
   });
 
-  progress.addEventListener('keydown', (ev) => {
+  progress.addEventListener("keydown", (ev) => {
     const cur = currentTrack(S);
     if (!cur) return;
     const durMs = currentDurationMs(S);
     const pos = serverPositionMs(S);
     let next = null;
-    if (ev.key === 'ArrowLeft' || ev.key === 'ArrowDown') next = pos - (ev.shiftKey ? 15000 : 5000);
-    else if (ev.key === 'ArrowRight' || ev.key === 'ArrowUp') next = pos + (ev.shiftKey ? 15000 : 5000);
-    else if (ev.key === 'Home') next = 0;
-    else if (ev.key === 'End') next = Math.max(0, durMs - 1000);
+    if (ev.key === "ArrowLeft" || ev.key === "ArrowDown")
+      next = pos - (ev.shiftKey ? 15000 : 5000);
+    else if (ev.key === "ArrowRight" || ev.key === "ArrowUp")
+      next = pos + (ev.shiftKey ? 15000 : 5000);
+    else if (ev.key === "Home") next = 0;
+    else if (ev.key === "End") next = Math.max(0, durMs - 1000);
     if (next == null) return;
     ev.preventDefault();
     if (durMs > 0) next = Math.max(0, Math.min(durMs, next));
@@ -1676,88 +1786,98 @@ async function copyInviteLink(S) {
   }
   if (!ok) {
     try {
-      const ta = document.createElement('textarea');
+      const ta = document.createElement("textarea");
       ta.value = url;
-      ta.setAttribute('readonly', '');
-      ta.style.position = 'fixed';
-      ta.style.top = '-1000px';
-      ta.style.opacity = '0';
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.top = "-1000px";
+      ta.style.opacity = "0";
       document.body.appendChild(ta);
       ta.select();
-      ok = document.execCommand('copy');
+      ok = document.execCommand("copy");
       ta.remove();
     } catch {
       ok = false;
     }
   }
   if (ok) {
-    toast('Invite link copied — send it to your friends', 'success');
-    const chip = S.root.querySelector('#copyLinkBtn');
+    toast("Invite link copied - send it to your friends", "success");
+    const chip = S.root.querySelector("#copyLinkBtn");
     if (chip) {
-      chip.classList.add('is-copied');
-      setTimeout(() => chip.classList.remove('is-copied'), 1200);
+      chip.classList.add("is-copied");
+      setTimeout(() => chip.classList.remove("is-copied"), 1200);
     }
   } else {
-    toast(`Copy this link to invite people: ${url}`, 'info', { timeout: 7000 });
+    toast(`Copy this link to invite people: ${url}`, "info", { timeout: 7000 });
   }
 }
 
 function switchTab(S, tab) {
-  if (tab !== 'search' && tab !== 'link') return;
+  if (tab !== "search" && tab !== "link") return;
   S.addTab = tab;
-  S.root.querySelectorAll('.tab').forEach((el) => {
+  S.root.querySelectorAll(".tab").forEach((el) => {
     const on = el.dataset.tab === tab;
-    el.classList.toggle('is-active', on);
-    el.setAttribute('aria-selected', on ? 'true' : 'false');
+    el.classList.toggle("is-active", on);
+    el.setAttribute("aria-selected", on ? "true" : "false");
   });
-  const ts = S.root.querySelector('#tabSearch');
-  const tl = S.root.querySelector('#tabLink');
-  if (ts) ts.hidden = tab !== 'search';
-  if (tl) tl.hidden = tab !== 'link';
-  const input = tab === 'search' ? S.root.querySelector('#searchInput') : S.root.querySelector('#linkInput');
+  const ts = S.root.querySelector("#tabSearch");
+  const tl = S.root.querySelector("#tabLink");
+  if (ts) ts.hidden = tab !== "search";
+  if (tl) tl.hidden = tab !== "link";
+  const input =
+    tab === "search"
+      ? S.root.querySelector("#searchInput")
+      : S.root.querySelector("#linkInput");
   if (input) setTimeout(() => input.focus({ preventScroll: true }), 30);
 }
 
 function isMobileSheet() {
   try {
-    return window.matchMedia('(max-width: 1023px)').matches;
+    return window.matchMedia("(max-width: 1023px)").matches;
   } catch {
     return false;
   }
 }
 
 function syncPanelInert(S) {
-  const panel = S.root.querySelector('#addPanel');
-  const backdrop = S.root.querySelector('#sheetBackdrop');
-  const fab = S.root.querySelector('#fabAdd');
+  const panel = S.root.querySelector("#addPanel");
+  const backdrop = S.root.querySelector("#sheetBackdrop");
+  const fab = S.root.querySelector("#fabAdd");
   if (!panel) return;
   const mobile = isMobileSheet();
   if (!mobile) {
     S.sheetOpen = false;
-    panel.classList.remove('is-open');
-    if (backdrop) backdrop.classList.remove('is-visible');
-    if (fab) fab.classList.remove('is-hidden');
+    panel.classList.remove("is-open");
+    if (backdrop) backdrop.classList.remove("is-visible");
+    if (fab) fab.classList.remove("is-hidden");
     panel.inert = false;
     return;
   }
   panel.inert = !S.sheetOpen;
-  panel.classList.toggle('is-open', S.sheetOpen);
-  if (backdrop) backdrop.classList.toggle('is-visible', S.sheetOpen);
-  if (fab) fab.classList.toggle('is-hidden', S.sheetOpen);
+  panel.classList.toggle("is-open", S.sheetOpen);
+  if (backdrop) backdrop.classList.toggle("is-visible", S.sheetOpen);
+  if (fab) fab.classList.toggle("is-hidden", S.sheetOpen);
 }
 
 function openSheet(S) {
   if (!isMobileSheet()) {
-    const input = S.addTab === 'search' ? S.root.querySelector('#searchInput') : S.root.querySelector('#linkInput');
+    const input =
+      S.addTab === "search"
+        ? S.root.querySelector("#searchInput")
+        : S.root.querySelector("#linkInput");
     if (input) input.focus({ preventScroll: true });
     return;
   }
   S.sheetOpen = true;
   syncPanelInert(S);
-  const input = S.addTab === 'search' ? S.root.querySelector('#searchInput') : S.root.querySelector('#linkInput');
+  const input =
+    S.addTab === "search"
+      ? S.root.querySelector("#searchInput")
+      : S.root.querySelector("#linkInput");
   if (input) {
     setTimeout(() => {
-      if (S.sheetOpen && input.isConnected) input.focus({ preventScroll: true });
+      if (S.sheetOpen && input.isConnected)
+        input.focus({ preventScroll: true });
     }, 320);
   }
 }
@@ -1766,7 +1886,7 @@ function closeSheet(S) {
   if (!S.sheetOpen) return;
   S.sheetOpen = false;
   const active = document.activeElement;
-  if (active && active.closest && active.closest('#addPanel')) active.blur();
+  if (active && active.closest && active.closest("#addPanel")) active.blur();
   syncPanelInert(S);
 }
 
@@ -1776,31 +1896,35 @@ function closeSheet(S) {
 
 function resultToInput(r) {
   return {
-    title: String((r && r.title) || 'Unknown title').trim() || 'Unknown title',
-    artists: String((r && r.artists) || '').trim(),
-    album: String((r && r.album) || '').trim(),
-    cover: String((r && r.cover) || '').trim(),
+    title: String((r && r.title) || "Unknown title").trim() || "Unknown title",
+    artists: String((r && r.artists) || "").trim(),
+    album: String((r && r.album) || "").trim(),
+    cover: String((r && r.cover) || "").trim(),
     sourceUrl: r.sourceUrl,
     durationMs: Math.max(0, Math.round(Number(r && r.durationMs) || 0)),
   };
 }
 
 function addButtonInner(state, label) {
-  if (state === 'added') return `${icon('check')}<span>Added</span>`;
-  if (state === 'pending') return `<span class="spinner" style="width:15px;height:15px"></span><span>Adding</span>`;
-  return `${icon('plus')}<span>Add</span>`;
+  if (state === "added") return `${icon("check")}<span>Added</span>`;
+  if (state === "pending")
+    return `<span class="spinner" style="width:15px;height:15px"></span><span>Adding</span>`;
+  return `${icon("plus")}<span>Add</span>`;
 }
 
 function paintAddButton(btn, state, label) {
-  btn.classList.toggle('is-added', state === 'added');
-  btn.classList.toggle('is-busy', state === 'pending');
-  btn.disabled = state !== 'add';
+  btn.classList.toggle("is-added", state === "added");
+  btn.classList.toggle("is-busy", state === "pending");
+  btn.disabled = state !== "add";
   btn.innerHTML = addButtonInner(state, label);
-  btn.setAttribute('aria-label', state === 'added' ? `${label} added to queue` : `Add ${label} to queue`);
+  btn.setAttribute(
+    "aria-label",
+    state === "added" ? `${label} added to queue` : `Add ${label} to queue`,
+  );
 }
 
 function skeletonRowsHtml(n = 5) {
-  let rows = '';
+  let rows = "";
   for (let i = 0; i < n; i++) {
     rows += `
       <div class="skel-row">
@@ -1819,7 +1943,7 @@ function placeholderHtml(ic, title, text) {
 }
 
 function renderSearchResults(S) {
-  const host = S.root.querySelector('#searchResults');
+  const host = S.root.querySelector("#searchResults");
   if (!host) return;
   const sr = S.search;
   const q = sr.q.trim();
@@ -1827,27 +1951,45 @@ function renderSearchResults(S) {
   const sameQuery = host.dataset.q === q;
   host.dataset.q = q;
 
-  let html = '';
+  let html = "";
   if (sr.loading) {
     html = skeletonRowsHtml(5);
   } else if (sr.error) {
-    html = `<div class="inline-error">${icon('alert')}<div><strong>Search failed.</strong> ${esc(sr.error)}</div></div>`;
-    if (q) html += placeholderHtml('search', 'Nothing loaded yet', 'Edit your search or press Enter to try again.');
+    html = `<div class="inline-error">${icon("alert")}<div><strong>Search failed.</strong> ${esc(sr.error)}</div></div>`;
+    if (q)
+      html += placeholderHtml(
+        "search",
+        "Nothing loaded yet",
+        "Edit your search or press Enter to try again.",
+      );
   } else if (!q) {
     html = placeholderHtml(
-      'youtube',
-      'Search YouTube',
-      'Type a song, artist or both. Tap Add to drop it at the bottom of the shared queue.',
+      "youtube",
+      "Search YouTube",
+      "Type a song, artist or both. Tap Add to drop it at the bottom of the shared queue.",
     );
   } else if (sr.results.length === 0) {
-    html = placeholderHtml('search', `No results for “${q}”`, 'Check the spelling or try “artist + song title”.');
+    html = placeholderHtml(
+      "search",
+      `No results for “${q}”`,
+      "Check the spelling or try “artist + song title”.",
+    );
   } else {
-    let rows = '';
+    let rows = "";
     sr.results.forEach((r, i) => {
-      const url = r.sourceUrl || '';
-      const state = sr.added[url] ? 'added' : sr.pending[url] ? 'pending' : 'add';
-      const title = r.title || 'Unknown title';
-      const sub = [r.artists || 'Unknown artist', r.durationMs > 0 ? fmtMs(r.durationMs) : ''].filter(Boolean).join(' · ');
+      const url = r.sourceUrl || "";
+      const state = sr.added[url]
+        ? "added"
+        : sr.pending[url]
+          ? "pending"
+          : "add";
+      const title = r.title || "Unknown title";
+      const sub = [
+        r.artists || "Unknown artist",
+        r.durationMs > 0 ? fmtMs(r.durationMs) : "",
+      ]
+        .filter(Boolean)
+        .join(" · ");
       const label = `Add ${title} to queue`;
       rows += `
         <div class="result-row">
@@ -1856,7 +1998,7 @@ function renderSearchResults(S) {
             <div class="result-title" title="${esc(title)}">${esc(title)}</div>
             <div class="result-sub">${esc(sub)}</div>
           </div>
-          <button class="result-add${state === 'added' ? ' is-added' : ''}${state === 'pending' ? ' is-busy' : ''}" type="button" data-search-add="${i}" ${state === 'add' ? '' : 'disabled'} aria-label="${esc(label)}">${addButtonInner(state, label)}</button>
+          <button class="result-add${state === "added" ? " is-added" : ""}${state === "pending" ? " is-busy" : ""}" type="button" data-search-add="${i}" ${state === "add" ? "" : "disabled"} aria-label="${esc(label)}">${addButtonInner(state, label)}</button>
         </div>`;
     });
     html = `<div class="result-list">${rows}</div>`;
@@ -1876,28 +2018,30 @@ async function runSearch(S) {
   }
   if (!q) {
     S.search.loading = false;
-    S.search.error = '';
+    S.search.error = "";
     S.search.results = [];
     renderSearchResults(S);
     return;
   }
   S.search.loading = true;
-  S.search.error = '';
+  S.search.error = "";
   S.search.results = [];
   renderSearchResults(S);
   const ctrl = new AbortController();
   S.search.abort = ctrl;
   try {
-    const data = await api(`/search?q=${encodeURIComponent(q)}&limit=12`, { signal: ctrl.signal });
+    const data = await api(`/search?q=${encodeURIComponent(q)}&limit=12`, {
+      signal: ctrl.signal,
+    });
     if (S.destroyed || seq !== S.search.seq) return;
     S.search.results = Array.isArray(data && data.tracks) ? data.tracks : [];
     S.search.loading = false;
     renderSearchResults(S);
   } catch (err) {
     if (S.destroyed || seq !== S.search.seq) return;
-    if (err && err.name === 'AbortError') return;
+    if (err && err.name === "AbortError") return;
     S.search.loading = false;
-    S.search.error = (err && err.message) || 'Search failed';
+    S.search.error = (err && err.message) || "Search failed";
     renderSearchResults(S);
   }
 }
@@ -1906,37 +2050,37 @@ async function addSearchResult(S, r, btn) {
   const url = r && r.sourceUrl;
   const sr = S.search;
   if (!url || sr.added[url] || sr.pending[url]) return;
-  const title = r.title || 'song';
+  const title = r.title || "song";
   sr.pending[url] = true;
-  paintAddButton(btn, 'pending', title);
+  paintAddButton(btn, "pending", title);
   try {
     const data = await api(`/jams/${S.code}/tracks`, {
-      method: 'POST',
+      method: "POST",
       body: { tracks: [resultToInput(r)] },
     });
     delete sr.pending[url];
     sr.added[url] = true;
-    if (btn.isConnected) paintAddButton(btn, 'added', title);
+    if (btn.isConnected) paintAddButton(btn, "added", title);
     applyResult(S, data);
     // If the jam's write bumped the rev past a poll that was in flight, the
     // returned state is already applied; nothing else to do.
   } catch (err) {
     delete sr.pending[url];
-    if (btn.isConnected) paintAddButton(btn, 'add', title);
+    if (btn.isConnected) paintAddButton(btn, "add", title);
     if (err && err.status === 404) {
-      toast('This jam no longer exists', 'error');
+      toast("This jam no longer exists", "error");
       pollNow(S);
     } else {
-      toast((err && err.message) || 'Could not add that song', 'error');
+      toast((err && err.message) || "Could not add that song", "error");
     }
   }
 }
 
 function bindSearch(S) {
-  const form = S.root.querySelector('#searchForm');
-  const input = S.root.querySelector('#searchInput');
-  const clear = S.root.querySelector('#searchClear');
-  const results = S.root.querySelector('#searchResults');
+  const form = S.root.querySelector("#searchForm");
+  const input = S.root.querySelector("#searchInput");
+  const clear = S.root.querySelector("#searchClear");
+  const results = S.root.querySelector("#searchResults");
   if (!form || !input || !clear || !results) return;
 
   const syncClear = () => {
@@ -1944,42 +2088,42 @@ function bindSearch(S) {
   };
   syncClear();
 
-  input.addEventListener('input', () => {
+  input.addEventListener("input", () => {
     S.search.q = input.value;
     syncClear();
     clearTimeout(S.search.timer);
     S.search.timer = setTimeout(() => runSearch(S), 380);
   });
 
-  input.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && input.value) {
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && input.value) {
       e.stopPropagation();
-      input.value = '';
-      S.search.q = '';
+      input.value = "";
+      S.search.q = "";
       syncClear();
       clearTimeout(S.search.timer);
       runSearch(S);
     }
   });
 
-  form.addEventListener('submit', (e) => {
+  form.addEventListener("submit", (e) => {
     e.preventDefault();
     clearTimeout(S.search.timer);
     S.search.q = input.value;
     runSearch(S);
   });
 
-  clear.addEventListener('click', () => {
-    input.value = '';
-    S.search.q = '';
+  clear.addEventListener("click", () => {
+    input.value = "";
+    S.search.q = "";
     syncClear();
     clearTimeout(S.search.timer);
     runSearch(S);
     input.focus({ preventScroll: true });
   });
 
-  results.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-search-add]');
+  results.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-search-add]");
     if (!btn || btn.disabled) return;
     const i = Number(btn.dataset.searchAdd);
     const r = S.search.results[i];
@@ -1994,41 +2138,48 @@ function bindSearch(S) {
 const MAX_LINK_ROWS = 200;
 
 function paintLinkButton(btn, state, label) {
-  btn.classList.toggle('is-added', state === 'added');
-  btn.classList.toggle('is-busy', state === 'pending');
-  btn.disabled = state !== 'add';
+  btn.classList.toggle("is-added", state === "added");
+  btn.classList.toggle("is-busy", state === "pending");
+  btn.disabled = state !== "add";
   btn.innerHTML = addButtonInner(state, label);
-  btn.setAttribute('aria-label', state === 'added' ? `${label} added to queue` : `Add ${label} to queue`);
+  btn.setAttribute(
+    "aria-label",
+    state === "added" ? `${label} added to queue` : `Add ${label} to queue`,
+  );
 }
 
 function renderLinkResults(S) {
-  const host = S.root.querySelector('#linkResults');
+  const host = S.root.querySelector("#linkResults");
   if (!host) return;
   const L = S.link;
-  const submit = S.root.querySelector('#linkSubmit');
+  const submit = S.root.querySelector("#linkSubmit");
   if (submit) {
     submit.disabled = L.busy;
-    submit.innerHTML = L.busy ? '<span class="spinner"></span><span>Fetching…</span>' : 'Fetch';
+    submit.innerHTML = L.busy
+      ? '<span class="spinner"></span><span>Fetching…</span>'
+      : "Fetch";
   }
   const prevScroll = host.scrollTop;
-  let html = '';
+  let html = "";
 
   if (L.busy) {
-    const p = L.progress || { total: 0, completed: 0, stage: 'Starting…' };
+    const p = L.progress || { total: 0, completed: 0, stage: "Starting…" };
     const hasTotal = p.total > 0;
-    const pct = hasTotal ? Math.max(0, Math.min(100, Math.round((p.completed / p.total) * 100))) : 0;
-    const stage = p.stage || 'Fetching…';
+    const pct = hasTotal
+      ? Math.max(0, Math.min(100, Math.round((p.completed / p.total) * 100)))
+      : 0;
+    const stage = p.stage || "Fetching…";
     const hint = hasTotal
-      ? 'Fetching song details one by one. Large playlists can take a minute or two — keep this tab open.'
-      : 'Reading the link and working out what songs are inside…';
+      ? "Fetching song details one by one. Large playlists can take a minute or two - keep this tab open."
+      : "Reading the link and working out what songs are inside…";
     html = `
       <div class="progress-card" role="status" aria-live="polite">
         <div class="progress-card-head">
           <span class="spinner"></span>
           <span>${esc(stage)}</span>
-          ${hasTotal ? `<span class="progress-count">${p.completed}/${p.total}</span>` : ''}
+          ${hasTotal ? `<span class="progress-count">${p.completed}/${p.total}</span>` : ""}
         </div>
-        <div class="bar${hasTotal ? '' : ' is-indeterminate'}"><span style="width:${pct}%"></span></div>
+        <div class="bar${hasTotal ? "" : " is-indeterminate"}"><span style="width:${pct}%"></span></div>
         <div class="hint">${esc(hint)}</div>
         <div><button class="btn btn-ghost btn-sm" type="button" data-link-act="cancel">Cancel</button></div>
       </div>`;
@@ -2038,15 +2189,15 @@ function renderLinkResults(S) {
   }
 
   if (L.error) {
-    html += `<div class="inline-error">${icon('alert')}<div>${esc(L.error)}</div></div>`;
+    html += `<div class="inline-error">${icon("alert")}<div>${esc(L.error)}</div></div>`;
   }
 
   const res = L.result;
   if (!res) {
     html += placeholderHtml(
-      'globe',
-      'Paste a link to any song or playlist',
-      'Spotify tracks, albums and playlists · YouTube videos and playlists · SoundCloud tracks and sets. A single song is added automatically.',
+      "globe",
+      "Paste a link to any song or playlist",
+      "Spotify tracks, albums and playlists · YouTube videos and playlists · SoundCloud tracks and sets. A single song is added automatically.",
     );
     host.innerHTML = html;
     host.scrollTop = prevScroll;
@@ -2054,9 +2205,9 @@ function renderLinkResults(S) {
   }
 
   const tracks = Array.isArray(res.tracks) ? res.tracks : [];
-  const name = res.playlistName || 'Playlist';
+  const name = res.playlistName || "Playlist";
   if (tracks.length === 0) {
-    html += `<div class="inline-error">${icon('alert')}<div>No playable songs were found in that link.</div></div>`;
+    html += `<div class="inline-error">${icon("alert")}<div>No playable songs were found in that link.</div></div>`;
     host.innerHTML = html;
     return;
   }
@@ -2071,28 +2222,39 @@ function renderLinkResults(S) {
       <div class="link-result-head">
         <div class="link-result-meta">
           <div class="link-result-name" title="${esc(name)}">${esc(name)}</div>
-          <div class="link-result-count">${single ? '1 song' : `${tracks.length} songs`} · ${addedCount} added to queue</div>
+          <div class="link-result-count">${single ? "1 song" : `${tracks.length} songs`} · ${addedCount} added to queue</div>
         </div>
         ${
           remaining > 0
-            ? `<button class="btn btn-primary btn-sm" type="button" data-link-act="add-all" ${allBusy ? 'disabled' : ''}>${
-                allBusy ? '<span class="spinner"></span><span>Adding…</span>' : `${icon('plus')}<span>Add all${single ? '' : ` (${remaining})`}</span>`
+            ? `<button class="btn btn-primary btn-sm" type="button" data-link-act="add-all" ${allBusy ? "disabled" : ""}>${
+                allBusy
+                  ? '<span class="spinner"></span><span>Adding…</span>'
+                  : `${icon("plus")}<span>Add all${single ? "" : ` (${remaining})`}</span>`
               }</button>`
-            : `<span class="qd-label">${icon('check')} All added</span>`
+            : `<span class="qd-label">${icon("check")} All added</span>`
         }
       </div>`;
 
   if (single && addedCount === 1) {
-    html += `<div class="inline-note">${icon('checkCircle')}<span>Added to the queue — it's at the bottom of the playlist.</span></div>`;
+    html += `<div class="inline-note">${icon("checkCircle")}<span>Added to the queue - it's at the bottom of the playlist.</span></div>`;
   }
 
   const shown = Math.min(tracks.length, MAX_LINK_ROWS);
-  let rows = '';
+  let rows = "";
   for (let i = 0; i < shown; i++) {
     const t = tracks[i] || {};
-    const state = L.added.has(i) ? 'added' : L.pending[i] || allBusy ? 'pending' : 'add';
-    const title = t.title || 'Unknown title';
-    const sub = [t.artists || 'Unknown artist', t.durationMs > 0 ? fmtMs(t.durationMs) : ''].filter(Boolean).join(' · ');
+    const state = L.added.has(i)
+      ? "added"
+      : L.pending[i] || allBusy
+        ? "pending"
+        : "add";
+    const title = t.title || "Unknown title";
+    const sub = [
+      t.artists || "Unknown artist",
+      t.durationMs > 0 ? fmtMs(t.durationMs) : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
     const label = `Add ${title} to queue`;
     rows += `
       <div class="result-row">
@@ -2101,12 +2263,12 @@ function renderLinkResults(S) {
           <div class="result-title" title="${esc(title)}">${esc(title)}</div>
           <div class="result-sub">${esc(sub)}</div>
         </div>
-        <button class="result-add${state === 'added' ? ' is-added' : ''}${state === 'pending' ? ' is-busy' : ''}" type="button" data-link-add="${i}" ${state === 'add' ? '' : 'disabled'} aria-label="${esc(label)}">${addButtonInner(state, label)}</button>
+        <button class="result-add${state === "added" ? " is-added" : ""}${state === "pending" ? " is-busy" : ""}" type="button" data-link-add="${i}" ${state === "add" ? "" : "disabled"} aria-label="${esc(label)}">${addButtonInner(state, label)}</button>
       </div>`;
   }
   html += `<div class="result-list">${rows}</div>`;
   if (tracks.length > shown) {
-    html += `<div class="hint" style="padding:8px 6px 2px">Showing the first ${shown} of ${tracks.length} songs — “Add all” adds every one of them.</div>`;
+    html += `<div class="hint" style="padding:8px 6px 2px">Showing the first ${shown} of ${tracks.length} songs - “Add all” adds every one of them.</div>`;
   }
   html += `</div>`;
   host.innerHTML = html;
@@ -2117,7 +2279,10 @@ function onResolveDone(S, result) {
   const tracks = Array.isArray(result && result.tracks) ? result.tracks : [];
   S.link.busy = false;
   S.link.progress = null;
-  S.link.result = { playlistName: (result && result.playlistName) || 'Playlist', tracks };
+  S.link.result = {
+    playlistName: (result && result.playlistName) || "Playlist",
+    tracks,
+  };
   S.link.pending = {};
   S.link.added = new Set();
   S.link.netFails = 0;
@@ -2132,14 +2297,14 @@ async function pollResolve(S, jobId) {
     if (S.destroyed || S.link.jobId !== jobId) return;
     S.link.netFails = 0;
     S.link.progress = job.progress || S.link.progress;
-    if (job.status === 'done') {
-      onResolveDone(S, job.result || { playlistName: 'Playlist', tracks: [] });
+    if (job.status === "done") {
+      onResolveDone(S, job.result || { playlistName: "Playlist", tracks: [] });
       return;
     }
-    if (job.status === 'error') {
+    if (job.status === "error") {
       S.link.busy = false;
       S.link.progress = null;
-      S.link.error = job.error || 'Could not fetch that link';
+      S.link.error = job.error || "Could not fetch that link";
       renderLinkResults(S);
       return;
     }
@@ -2150,7 +2315,8 @@ async function pollResolve(S, jobId) {
     if (err && err.status === 404) {
       S.link.busy = false;
       S.link.progress = null;
-      S.link.error = (err && err.message) || 'That lookup has expired — try again';
+      S.link.error =
+        (err && err.message) || "That lookup has expired - try again";
       renderLinkResults(S);
       return;
     }
@@ -2158,7 +2324,8 @@ async function pollResolve(S, jobId) {
     if (S.link.netFails > 8) {
       S.link.busy = false;
       S.link.progress = null;
-      S.link.error = (err && err.message) || 'Lost connection while fetching that link';
+      S.link.error =
+        (err && err.message) || "Lost connection while fetching that link";
       renderLinkResults(S);
       return;
     }
@@ -2167,12 +2334,12 @@ async function pollResolve(S, jobId) {
 }
 
 async function startResolve(S) {
-  const input = S.root.querySelector('#linkInput');
-  const url = ((input ? input.value : S.link.url) || '').trim();
+  const input = S.root.querySelector("#linkInput");
+  const url = ((input ? input.value : S.link.url) || "").trim();
   S.link.url = url;
   if (S.link.busy) return;
   if (!url) {
-    S.link.error = 'Paste a Spotify, YouTube or SoundCloud link first.';
+    S.link.error = "Paste a Spotify, YouTube or SoundCloud link first.";
     renderLinkResults(S);
     if (input) input.focus({ preventScroll: true });
     return;
@@ -2180,28 +2347,28 @@ async function startResolve(S) {
   clearTimeout(S.link.pollTimer);
   S.link.jobId = null;
   S.link.busy = true;
-  S.link.error = '';
+  S.link.error = "";
   S.link.result = null;
-  S.link.progress = { total: 0, completed: 0, stage: 'Starting…' };
+  S.link.progress = { total: 0, completed: 0, stage: "Starting…" };
   S.link.pending = {};
   S.link.added = new Set();
   S.link.netFails = 0;
   S.link.addingAll = false;
   renderLinkResults(S);
   try {
-    const job = await api('/resolve', { method: 'POST', body: { url } });
+    const job = await api("/resolve", { method: "POST", body: { url } });
     if (S.destroyed) return;
-    if (!job || !job.id) throw new Error('Unexpected response from the server');
+    if (!job || !job.id) throw new Error("Unexpected response from the server");
     S.link.jobId = job.id;
     S.link.progress = job.progress || S.link.progress;
-    if (job.status === 'done') {
-      onResolveDone(S, job.result || { playlistName: 'Playlist', tracks: [] });
+    if (job.status === "done") {
+      onResolveDone(S, job.result || { playlistName: "Playlist", tracks: [] });
       return;
     }
-    if (job.status === 'error') {
+    if (job.status === "error") {
       S.link.busy = false;
       S.link.progress = null;
-      S.link.error = job.error || 'Could not fetch that link';
+      S.link.error = job.error || "Could not fetch that link";
       renderLinkResults(S);
       return;
     }
@@ -2211,7 +2378,7 @@ async function startResolve(S) {
     if (S.destroyed) return;
     S.link.busy = false;
     S.link.progress = null;
-    S.link.error = (err && err.message) || 'Could not fetch that link';
+    S.link.error = (err && err.message) || "Could not fetch that link";
     renderLinkResults(S);
   }
 }
@@ -2229,22 +2396,22 @@ async function addLinkTrack(S, idx, { auto = false } = {}) {
   renderLinkResults(S);
   try {
     const data = await api(`/jams/${S.code}/tracks`, {
-      method: 'POST',
+      method: "POST",
       body: { tracks: [resultToInput(t)] },
     });
     delete pending[idx];
     addedSet.add(idx);
     if (L.result === res) renderLinkResults(S);
     applyResult(S, data);
-    if (!auto) toast('Added to the queue', 'success', { timeout: 1800 });
+    if (!auto) toast("Added to the queue", "success", { timeout: 1800 });
   } catch (err) {
     delete pending[idx];
     if (L.result === res) renderLinkResults(S);
     if (err && err.status === 404) {
-      toast('This jam no longer exists', 'error');
+      toast("This jam no longer exists", "error");
       pollNow(S);
     } else {
-      toast((err && err.message) || 'Could not add that song', 'error');
+      toast((err && err.message) || "Could not add that song", "error");
     }
   }
 }
@@ -2268,20 +2435,23 @@ async function addLinkAll(S) {
     for (let c = 0; c < idxs.length; c += CHUNK) {
       const chunk = idxs.slice(c, c + CHUNK);
       const data = await api(`/jams/${S.code}/tracks`, {
-        method: 'POST',
+        method: "POST",
         body: { tracks: chunk.map((i) => resultToInput(tracks[i])) },
       });
       for (const i of chunk) addedSet.add(i);
       if (L.result === res) renderLinkResults(S);
       applyResult(S, data);
     }
-    toast(`Added ${idxs.length} ${idxs.length === 1 ? 'song' : 'songs'} to the queue`, 'success');
+    toast(
+      `Added ${idxs.length} ${idxs.length === 1 ? "song" : "songs"} to the queue`,
+      "success",
+    );
   } catch (err) {
     if (err && err.status === 404) {
-      toast('This jam no longer exists', 'error');
+      toast("This jam no longer exists", "error");
       pollNow(S);
     } else {
-      toast((err && err.message) || 'Could not add all songs', 'error');
+      toast((err && err.message) || "Could not add all songs", "error");
     }
   } finally {
     L.addingAll = false;
@@ -2294,27 +2464,27 @@ function cancelResolve(S) {
   S.link.jobId = null;
   S.link.busy = false;
   S.link.progress = null;
-  S.link.error = '';
+  S.link.error = "";
   renderLinkResults(S);
 }
 
 function bindLink(S) {
-  const form = S.root.querySelector('#linkForm');
-  const input = S.root.querySelector('#linkInput');
-  const results = S.root.querySelector('#linkResults');
+  const form = S.root.querySelector("#linkForm");
+  const input = S.root.querySelector("#linkInput");
+  const results = S.root.querySelector("#linkResults");
   if (!form || !input || !results) return;
 
-  input.addEventListener('input', () => {
+  input.addEventListener("input", () => {
     S.link.url = input.value;
   });
 
-  form.addEventListener('submit', (e) => {
+  form.addEventListener("submit", (e) => {
     e.preventDefault();
     startResolve(S);
   });
 
-  results.addEventListener('click', (e) => {
-    const addBtn = e.target.closest('[data-link-add]');
+  results.addEventListener("click", (e) => {
+    const addBtn = e.target.closest("[data-link-add]");
     if (addBtn) {
       if (addBtn.disabled) return;
       addLinkTrack(S, Number(addBtn.dataset.linkAdd));
@@ -2336,26 +2506,28 @@ function bindLink(S) {
 
 function bindShellEvents(S) {
   const root = S.root;
-  const copyBtn = root.querySelector('#copyLinkBtn');
-  if (copyBtn) copyBtn.addEventListener('click', () => copyInviteLink(S));
-  root.querySelectorAll('.tab').forEach((tabBtn) => {
-    tabBtn.addEventListener('click', () => switchTab(S, tabBtn.dataset.tab));
+  const copyBtn = root.querySelector("#copyLinkBtn");
+  if (copyBtn) copyBtn.addEventListener("click", () => copyInviteLink(S));
+  root.querySelectorAll(".tab").forEach((tabBtn) => {
+    tabBtn.addEventListener("click", () => switchTab(S, tabBtn.dataset.tab));
   });
-  const openBtn = root.querySelector('#openSheetBtn');
-  const fab = root.querySelector('#fabAdd');
-  const closeBtn = root.querySelector('#closeSheetBtn');
-  const backdrop = root.querySelector('#sheetBackdrop');
-  if (openBtn) openBtn.addEventListener('click', () => openSheet(S));
-  if (fab) fab.addEventListener('click', () => openSheet(S));
-  if (closeBtn) closeBtn.addEventListener('click', () => closeSheet(S));
-  if (backdrop) backdrop.addEventListener('click', () => closeSheet(S));
+  const openBtn = root.querySelector("#openSheetBtn");
+  const fab = root.querySelector("#fabAdd");
+  const closeBtn = root.querySelector("#closeSheetBtn");
+  const backdrop = root.querySelector("#sheetBackdrop");
+  if (openBtn) openBtn.addEventListener("click", () => openSheet(S));
+  if (fab) fab.addEventListener("click", () => openSheet(S));
+  if (closeBtn) closeBtn.addEventListener("click", () => closeSheet(S));
+  if (backdrop) backdrop.addEventListener("click", () => closeSheet(S));
 
   bindSearch(S);
   bindLink(S);
   bindPlaylistEvents(S);
   bindPlaybackControls(S);
 
-  window.addEventListener('resize', () => syncPanelInert(S), { signal: S.docAbort.signal });
+  window.addEventListener("resize", () => syncPanelInert(S), {
+    signal: S.docAbort.signal,
+  });
   syncPanelInert(S);
 }
 
@@ -2363,22 +2535,25 @@ function bindDocumentListeners(S) {
   const signal = S.docAbort.signal;
 
   document.addEventListener(
-    'keydown',
+    "keydown",
     (e) => {
       if (S.destroyed) return;
-      if (e.key === 'Escape') {
+      if (e.key === "Escape") {
         if (S.sheetOpen) {
           closeSheet(S);
           return;
         }
-        if (S.editing.trackId != null && !(e.target.classList && e.target.classList.contains('edit-input'))) {
+        if (
+          S.editing.trackId != null &&
+          !(e.target.classList && e.target.classList.contains("edit-input"))
+        ) {
           cancelEdit(S);
         }
         return;
       }
       // Any key press counts as a user gesture: use it to start blocked audio.
       if (S.needsGesture && S.state && S.state.playback.isPlaying) {
-        if (e.target.closest && e.target.closest('#listenBanner')) return;
+        if (e.target.closest && e.target.closest("#listenBanner")) return;
         syncAudio(S);
       }
     },
@@ -2386,18 +2561,18 @@ function bindDocumentListeners(S) {
   );
 
   document.addEventListener(
-    'pointerdown',
+    "pointerdown",
     (e) => {
       if (S.destroyed || !S.needsGesture) return;
       if (!S.state || !S.state.playback.isPlaying) return;
-      if (e.target.closest && e.target.closest('#listenBanner')) return;
+      if (e.target.closest && e.target.closest("#listenBanner")) return;
       syncAudio(S);
     },
     { capture: true, signal },
   );
 
   document.addEventListener(
-    'visibilitychange',
+    "visibilitychange",
     () => {
       if (S.destroyed || document.hidden || !S.state) return;
       // Catch up immediately when the tab returns to the foreground.

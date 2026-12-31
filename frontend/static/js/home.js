@@ -1,11 +1,11 @@
 // Home page: create a jam or join one by code / invite link.
 
-import { icon, logoSvg } from './icons.js';
-import { api, esc, navigate, parseJamCode, toast } from './util.js';
+import { icon, logoSvg } from "./icons.js";
+import { api, esc, navigate, parseJamCode, toast } from "./util.js";
 
 export function renderHome(root) {
-  document.body.classList.remove('jam-page');
-  document.title = 'YTJam — listen together';
+  document.body.classList.remove("jam-page");
+  document.title = "YTJam - listen together";
 
   root.innerHTML = `
     <div class="home">
@@ -21,7 +21,7 @@ export function renderHome(root) {
         <section class="hero">
           <span class="hero-sticker" aria-hidden="true">no app · no sign-up<br /><b>just press play</b></span>
           <div class="hero-inner">
-            <span class="hero-badge">${icon('headphones')} One link. Everyone adds. Everyone listens.</span>
+            <span class="hero-badge">${icon("headphones")} One link. Everyone adds. Everyone listens.</span>
             <h1>
               Never fight over<br />
               <em class="hero-mark">the aux<svg class="hero-squiggle" viewBox="0 0 300 22" preserveAspectRatio="none" aria-hidden="true"><path d="M5 15 C 40 5, 72 19, 108 11 S 172 3, 208 12 S 268 17, 295 8" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" /></svg></em>
@@ -34,7 +34,7 @@ export function renderHome(root) {
 
             <div class="hero-actions">
               <button id="createJamBtn" class="btn btn-primary btn-xl" type="button">
-                ${icon('plus')} <span>Create a jam</span>
+                ${icon("plus")} <span>Create a jam</span>
               </button>
             </div>
 
@@ -88,32 +88,36 @@ export function renderHome(root) {
     </div>
   `;
 
-  const createBtn = root.querySelector('#createJamBtn');
-  const joinForm = root.querySelector('#joinForm');
-  const joinInput = root.querySelector('#joinInput');
+  const createBtn = root.querySelector("#createJamBtn");
+  const joinForm = root.querySelector("#joinForm");
+  const joinInput = root.querySelector("#joinInput");
 
-  createBtn.addEventListener('click', async () => {
+  createBtn.addEventListener("click", async () => {
     if (createBtn.disabled) return;
     createBtn.disabled = true;
-    const label = createBtn.querySelector('span');
+    const label = createBtn.querySelector("span");
     const original = label.textContent;
-    label.textContent = 'Creating your jam…';
+    label.textContent = "Creating your jam…";
     try {
-      const data = await api('/jams', { method: 'POST', body: {} });
-      if (!data || !data.code) throw new Error('The server did not return a jam code');
+      const data = await api("/jams", { method: "POST", body: {} });
+      if (!data || !data.code)
+        throw new Error("The server did not return a jam code");
       navigate(`/jam/${data.code}`);
     } catch (err) {
-      toast(err.message || 'Could not create a jam. Is the server running?', 'error');
+      toast(
+        err.message || "Could not create a jam. Is the server running?",
+        "error",
+      );
       createBtn.disabled = false;
       label.textContent = original;
     }
   });
 
-  joinForm.addEventListener('submit', (e) => {
+  joinForm.addEventListener("submit", (e) => {
     e.preventDefault();
     const code = parseJamCode(joinInput.value);
     if (!code || code.length < 4) {
-      toast('Enter a jam code or paste an invite link', 'error');
+      toast("Enter a jam code or paste an invite link", "error");
       joinInput.focus();
       return;
     }

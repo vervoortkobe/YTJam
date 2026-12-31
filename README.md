@@ -51,11 +51,11 @@ bun run up        # = bun scripts/compose.mjs up -d --build
 
 Then open the URL from `FRONTEND_URL` (default **http://localhost:4400**).
 
-| Service | Default URL | Notes |
-| --- | --- | --- |
-| Frontend (web app) | `FRONTEND_URL` (default http://localhost:4400) | Serves the UI, injects runtime config, proxies `/api/*` to the backend |
-| Backend (API) | `API_URL` (default http://localhost:4401) | JSON API + audio stream proxy, CORS allows `FRONTEND_URL` |
-| Music service | http://localhost:5000 | Existing `spotify-downloader` backend on the host (not started by this compose file) |
+| Service            | Default URL                                    | Notes                                                                                |
+| ------------------ | ---------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Frontend (web app) | `FRONTEND_URL` (default http://localhost:4400) | Serves the UI, injects runtime config, proxies `/api/*` to the backend               |
+| Backend (API)      | `API_URL` (default http://localhost:4401)      | JSON API + audio stream proxy, CORS allows `FRONTEND_URL`                            |
+| Music service      | http://localhost:5000                          | Existing `spotify-downloader` backend on the host (not started by this compose file) |
 
 For loopback URLs the port written in `FRONTEND_URL` / `API_URL` is used as the container's listen and published port. For public domain URLs (`https://jam.example.com`) the containers stay on `4400` / `4401` on the host so a reverse proxy can front them; set `YTJAM_FRONTEND_PORT` / `YTJAM_API_PORT` to override the published ports manually.
 
@@ -74,33 +74,33 @@ docker compose down -v            # stop and wipe all jams
 
 ### `.env` (read by Docker Compose)
 
-| Variable | Default | Description |
-| --- | --- | --- |
-| `FRONTEND_URL` | `http://localhost:4400` | Public URL of the web app. Drives backend CORS, invite links, and (for loopback URLs) the frontend listen/published port. Comma-separated origins are allowed for CORS. |
-| `API_URL` | `http://localhost:4401` | Public URL of the backend API. Drives browser API/audio-stream calls, the frontend `/api/*` proxy, and (for loopback URLs) the backend listen/published port. |
-| `SPOTTERFY_API_KEY` | — (required) | Key sent to the music service as `X-Spotterfy-Key`. |
-| `SPOTTERFY_API_URL` | `http://localhost:5000` | Base URL of the spotify-downloader backend. Loopback URLs are rewritten to `host.docker.internal` in Docker; falls back to `http://host.docker.internal:5000` if unset. Alias: `SPOTIFY_API_URL`. |
-| `YTJAM_API_PORT` / `YTJAM_FRONTEND_PORT` | derived by `bun run up` | Published/listen ports; derived from loopback `API_URL` / `FRONTEND_URL` ports, or `4401`/`4400` for public domains. |
+| Variable                                 | Default                 | Description                                                                                                                                                                                       |
+| ---------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `FRONTEND_URL`                           | `http://localhost:4400` | Public URL of the web app. Drives backend CORS, invite links, and (for loopback URLs) the frontend listen/published port. Comma-separated origins are allowed for CORS.                           |
+| `API_URL`                                | `http://localhost:4401` | Public URL of the backend API. Drives browser API/audio-stream calls, the frontend `/api/*` proxy, and (for loopback URLs) the backend listen/published port.                                     |
+| `SPOTTERFY_API_KEY`                      | - (required)            | Key sent to the music service as `X-Spotterfy-Key`.                                                                                                                                               |
+| `SPOTTERFY_API_URL`                      | `http://localhost:5000` | Base URL of the spotify-downloader backend. Loopback URLs are rewritten to `host.docker.internal` in Docker; falls back to `http://host.docker.internal:5000` if unset. Alias: `SPOTIFY_API_URL`. |
+| `YTJAM_API_PORT` / `YTJAM_FRONTEND_PORT` | derived by `bun run up` | Published/listen ports; derived from loopback `API_URL` / `FRONTEND_URL` ports, or `4401`/`4400` for public domains.                                                                              |
 
 ### Backend container
 
-| Variable | Default in compose | Description |
-| --- | --- | --- |
-| `PORT` | `YTJAM_API_PORT` (derived, `4401`) | Listen port. Outside Docker it is derived from a loopback `API_URL` port when `PORT` is unset. |
-| `API_URL` | from `.env` | Public API URL (passed through from `.env`; loopback port is the default listen port when `PORT` is unset). |
-| `DB_PATH` | `/data/ytjam.db` | SQLite database file (stored in the `ytjam-data` volume). |
+| Variable            | Default in compose                                        | Description                                                                                                                            |
+| ------------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`              | `YTJAM_API_PORT` (derived, `4401`)                        | Listen port. Outside Docker it is derived from a loopback `API_URL` port when `PORT` is unset.                                         |
+| `API_URL`           | from `.env`                                               | Public API URL (passed through from `.env`; loopback port is the default listen port when `PORT` is unset).                            |
+| `DB_PATH`           | `/data/ytjam.db`                                          | SQLite database file (stored in the `ytjam-data` volume).                                                                              |
 | `SPOTTERFY_API_URL` | from `.env` (fallback `http://host.docker.internal:5000`) | Upstream music service base URL. `IN_DOCKER=1` rewrites loopback hosts to `host.docker.internal`; `SPOTIFY_API_URL` accepted as alias. |
-| `SPOTTERFY_API_KEY` | from `.env` | Upstream API key (`APP_API_KEY` / `API_KEY` are accepted as fallbacks). |
-| `FRONTEND_URL` | from `.env` | Allowed CORS origin(s), comma-separated; `*` allows all. Trailing slashes/paths are normalised to origins. |
+| `SPOTTERFY_API_KEY` | from `.env`                                               | Upstream API key (`APP_API_KEY` / `API_KEY` are accepted as fallbacks).                                                                |
+| `FRONTEND_URL`      | from `.env`                                               | Allowed CORS origin(s), comma-separated; `*` allows all. Trailing slashes/paths are normalised to origins.                             |
 
 ### Frontend container
 
-| Variable | Default in compose | Description |
-| --- | --- | --- |
-| `PORT` | `YTJAM_FRONTEND_PORT` (derived, `4400`) | Listen port. Outside Docker it is derived from a loopback `FRONTEND_URL` port when `PORT` is unset. |
-| `API_URL` | from `.env` | Public API base URL exposed to the browser via `/config.js` and used as the `/api/*` proxy target. |
-| `FRONTEND_URL` | from `.env` | Public web app URL exposed to the browser via `/config.js` (used for invite links). |
-| `BACKEND_HOST` | `backend` | When `API_URL` uses a loopback host, the server-side proxy swaps that host for this Compose service name (keeping the port). |
+| Variable       | Default in compose                      | Description                                                                                                                  |
+| -------------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`         | `YTJAM_FRONTEND_PORT` (derived, `4400`) | Listen port. Outside Docker it is derived from a loopback `FRONTEND_URL` port when `PORT` is unset.                          |
+| `API_URL`      | from `.env`                             | Public API base URL exposed to the browser via `/config.js` and used as the `/api/*` proxy target.                           |
+| `FRONTEND_URL` | from `.env`                             | Public web app URL exposed to the browser via `/config.js` (used for invite links).                                          |
+| `BACKEND_HOST` | `backend`                               | When `API_URL` uses a loopback host, the server-side proxy swaps that host for this Compose service name (keeping the port). |
 
 ### How the client uses the env values
 
@@ -120,34 +120,34 @@ Browser ──► frontend (FRONTEND_URL) ──/api/* proxy──► backend (A
 - **Audio streaming:** `<audio>` points at `${API_URL}/api/stream?source_url=...` (or same-origin `/api/stream` when `API_URL` is unset). The Bun proxy forwards `Range`/`HEAD` requests and streams the response body through; the Go backend proxies to the upstream music service without buffering the whole file.
 - **Link resolution:** `POST /api/resolve` starts a background job (polled via `GET /api/resolve/:id` at 500 ms) that expands playlists/tracks into normalised tracks. Single results are auto-added; multi-track results are added in batches of 100 songs per request.
 - **Editing a source URL:** `POST /api/resolve-url` validates and looks up a replacement YouTube URL, then `PATCH /api/jams/:code/tracks/:id` updates the track's metadata and source.
-- **Reorder safety:** the client sends all unplayed track ids in the desired order; if another user changed the queue in the meantime the backend replies `409` ("The queue changed — try again") and the client re-syncs.
+- **Reorder safety:** the client sends all unplayed track ids in the desired order; if another user changed the queue in the meantime the backend replies `409` ("The queue changed - try again") and the client re-syncs.
 
 ### API overview
 
 All routes are under `/api`, reachable through both the frontend URL (proxied) and the backend API URL:
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| GET | `/health` | Service + upstream music-service health |
-| POST | `/jams` | Create a jam |
-| GET | `/jams/:code` | Full jam state (tracks, playback, server time) |
-| POST | `/jams/:code/tracks` | Append one or more tracks |
-| PATCH | `/jams/:code/tracks/:id` | Update a track's metadata/source |
-| DELETE | `/jams/:code/tracks/:id` | Remove a track |
-| POST | `/jams/:code/reorder` | Reorder unplayed tracks |
-| POST | `/jams/:code/playback` | `play` / `pause` / `resume` / `next` / `prev` / `seek` |
-| GET | `/search?q=...` | YouTube search |
-| POST | `/resolve` | Start resolving a Spotify / YouTube / SoundCloud link |
-| GET | `/resolve/:id` | Poll a resolve job |
-| POST | `/resolve-url` | Look up a single YouTube URL (for editing a source) |
-| GET / HEAD | `/stream?source_url=...` | Audio stream proxy |
+| Method     | Path                     | Purpose                                                |
+| ---------- | ------------------------ | ------------------------------------------------------ |
+| GET        | `/health`                | Service + upstream music-service health                |
+| POST       | `/jams`                  | Create a jam                                           |
+| GET        | `/jams/:code`            | Full jam state (tracks, playback, server time)         |
+| POST       | `/jams/:code/tracks`     | Append one or more tracks                              |
+| PATCH      | `/jams/:code/tracks/:id` | Update a track's metadata/source                       |
+| DELETE     | `/jams/:code/tracks/:id` | Remove a track                                         |
+| POST       | `/jams/:code/reorder`    | Reorder unplayed tracks                                |
+| POST       | `/jams/:code/playback`   | `play` / `pause` / `resume` / `next` / `prev` / `seek` |
+| GET        | `/search?q=...`          | YouTube search                                         |
+| POST       | `/resolve`               | Start resolving a Spotify / YouTube / SoundCloud link  |
+| GET        | `/resolve/:id`           | Poll a resolve job                                     |
+| POST       | `/resolve-url`           | Look up a single YouTube URL (for editing a source)    |
+| GET / HEAD | `/stream?source_url=...` | Audio stream proxy                                     |
 
 ## Local development (without Docker)
 
 Requires [Bun](https://bun.sh), Go 1.24+, and a C compiler (CGO is needed to build `mattn/go-sqlite3`; the Docker build installs `gcc` and `musl-dev`). The music service still needs to be running on `http://localhost:5000` (or wherever `SPOTTERFY_API_URL` points).
 
 ```powershell
-# terminal 1 — backend (defaults to :4401, or the loopback port from API_URL)
+# terminal 1 - backend (defaults to :4401, or the loopback port from API_URL)
 cd backend
 $env:API_URL = "http://localhost:4401"
 $env:FRONTEND_URL = "http://localhost:4400"
@@ -156,7 +156,7 @@ $env:SPOTTERFY_API_KEY = "<key>"
 $env:DB_PATH = "./data/ytjam.db"
 go run .
 
-# terminal 2 — frontend (defaults to :4400, or the loopback port from FRONTEND_URL)
+# terminal 2 - frontend (defaults to :4400, or the loopback port from FRONTEND_URL)
 cd frontend
 bun install
 $env:API_URL = "http://localhost:4401"
@@ -207,7 +207,7 @@ ytjam/
 
 ## Notes & limitations
 
-- Jams live in the `ytjam-data` Docker volume; there are no user accounts or access control — anyone with a jam link can edit it.
+- Jams live in the `ytjam-data` Docker volume; there are no user accounts or access control - anyone with a jam link can edit it.
 - Some YouTube videos are blocked for anonymous access by the upstream service ("YouTube blocked anonymous access for this video"); pick another result in that case.
 - Upstream rate limits apply (e.g. playlist scraping and stream requests per minute per IP). Large playlists (tested with 180+ songs) are added in batches.
 - Playback state is wall-clock based: if the current song finishes while nobody is connected, the next time someone opens the jam it will already have advanced past it.

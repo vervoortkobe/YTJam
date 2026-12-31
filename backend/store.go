@@ -519,12 +519,12 @@ func (s *Store) Reorder(code string, ids []int64) (*JamState, error) {
 			}
 		}
 		if len(ids) != len(unplayed) {
-			return errConflict("The queue changed — try again")
+			return errConflict("The queue changed - try again")
 		}
 		seen := map[int64]bool{}
 		for _, id := range ids {
 			if !unplayed[id] || seen[id] {
-				return errConflict("The queue changed — try again")
+				return errConflict("The queue changed - try again")
 			}
 			seen[id] = true
 		}
@@ -535,7 +535,7 @@ func (s *Store) Reorder(code string, ids []int64) (*JamState, error) {
 		if jam.CurrentTrackID != nil && unplayed[*jam.CurrentTrackID] {
 			cur := *jam.CurrentTrackID
 			if !seen[cur] {
-				return errConflict("The queue changed — try again")
+				return errConflict("The queue changed - try again")
 			}
 			ordered = append(ordered, cur)
 			for _, id := range ids {

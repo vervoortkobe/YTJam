@@ -214,7 +214,7 @@ func (h *Handlers) StartResolve(c *fiber.Ctx) error {
 func (h *Handlers) GetResolve(c *fiber.Ctx) error {
 	job, ok := h.jobs.Get(c.Params("id"))
 	if !ok {
-		return fail(c, errNotFound("That lookup has expired — try again"))
+		return fail(c, errNotFound("That lookup has expired - try again"))
 	}
 	c.Set(fiber.HeaderCacheControl, "no-store")
 	return c.JSON(job)
@@ -319,7 +319,7 @@ func fail(c *fiber.Ctx, err error) error {
 		case 400, 404, 409, 422, 429:
 			status = ue.Status
 		case 401, 403:
-			msg = "Music service rejected the request — check SPOTTERFY_API_KEY"
+			msg = "Music service rejected the request - check SPOTTERFY_API_KEY"
 		case 504:
 			status = http.StatusGatewayTimeout
 		}

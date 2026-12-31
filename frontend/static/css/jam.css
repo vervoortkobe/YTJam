@@ -1,5 +1,5 @@
 /* ==========================================================================
-   YTJam — jam room: shell, queue, track rows, add panel, player bar, mobile
+   YTJam - jam room: shell, queue, track rows, add panel, player bar, mobile
    Material-inspired dark theme: tonal navy panels, blue primary outlines and
    tabs, orange accents, elevation shadows, pill controls, rounded FAB/sheet.
    ========================================================================== */
@@ -1187,7 +1187,7 @@
 }
 
 /* ==========================================================================
-   Player bar — Material bottom app bar
+   Player bar - Material bottom app bar
    ========================================================================== */
 .player {
   position: relative;
@@ -1457,7 +1457,7 @@
   outline-offset: 8px;
 }
 
-/* Tap-to-listen banner — an inverse-surface Material pill floating above the deck */
+/* Tap-to-listen banner - an inverse-surface Material pill floating above the deck */
 .listen-banner {
   position: absolute;
   left: 50%;

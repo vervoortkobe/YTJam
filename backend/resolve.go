@@ -253,7 +253,7 @@ func classifyLink(raw string) (string, linkKind, error) {
 		return "", linkScrape, errBadRequest("That doesn't look like a valid link")
 	}
 	if !hostAllowed(parsed.Hostname()) {
-		return "", linkScrape, errBadRequest("Unsupported link — paste a Spotify, YouTube or SoundCloud URL")
+		return "", linkScrape, errBadRequest("Unsupported link - paste a Spotify, YouTube or SoundCloud URL")
 	}
 	if ytHostRe.MatchString(strings.ToLower(parsed.Hostname())) && ytSingleRe.MatchString(link) {
 		return link, linkSingleYouTube, nil

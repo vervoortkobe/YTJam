@@ -1,4 +1,4 @@
-# YTJam — shared music queue + synced playback.
+# YTJam - shared music queue + synced playback.
 #
 # Two containers: a Go/Fiber API with SQLite and a Hono/Bun web app that serves
 # the UI and proxies /api/*. The public URLs and ports come from .env:
@@ -18,7 +18,8 @@ services:
     build:
       context: ./backend
     image: ytjam-backend
-    restart: unless-stopped
+    restart: always
+    container_name: ytjam-backend
     ports:
       - "${YTJAM_API_PORT:-4401}:${YTJAM_API_PORT:-4401}"
     environment:
@@ -44,7 +45,8 @@ services:
     build:
       context: ./frontend
     image: ytjam-frontend
-    restart: unless-stopped
+    restart: always
+    container_name: ytjam-frontend
     ports:
       - "${YTJAM_FRONTEND_PORT:-4400}:${YTJAM_FRONTEND_PORT:-4400}"
     environment:
