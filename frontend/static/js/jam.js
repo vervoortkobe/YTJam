@@ -337,6 +337,7 @@ function shellTemplate(S) {
               <div class="input-wrap">
                 <span class="input-icon">${icon("link")}</span>
                 <input class="input" id="linkInput" type="url" inputmode="url" placeholder="Spotify, YouTube or SoundCloud link" aria-label="Paste a Spotify, YouTube or SoundCloud link" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="2000" />
+                <button class="search-clear link-clear" id="linkClear" type="button" aria-label="Clear link" hidden>${icon("x")}</button>
               </div>
               <button class="btn btn-primary" id="linkSubmit" type="submit">Fetch</button>
             </form>
@@ -2471,11 +2472,37 @@ function cancelResolve(S) {
 function bindLink(S) {
   const form = S.root.querySelector("#linkForm");
   const input = S.root.querySelector("#linkInput");
+  const clear = S.root.querySelector("#linkClear");
   const results = S.root.querySelector("#linkResults");
-  if (!form || !input || !results) return;
+  if (!form || !input || !clear || !results) return;
+
+  const syncClear = () => {
+    clear.hidden = input.value.length === 0;
+  };
+  syncClear();
+
+  const clearInput = () => {
+    input.value = "";
+    S.link.url = "";
+    syncClear();
+    if (S.link.busy) cancelResolve(S);
+  };
 
   input.addEventListener("input", () => {
     S.link.url = input.value;
+    syncClear();
+  });
+
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && input.value) {
+      e.stopPropagation();
+      clearInput();
+    }
+  });
+
+  clear.addEventListener("click", () => {
+    clearInput();
+    input.focus({ preventScroll: true });
   });
 
   form.addEventListener("submit", (e) => {

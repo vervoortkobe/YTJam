@@ -838,6 +838,9 @@
   width: 16px;
   height: 16px;
 }
+.link-form .input-wrap .input {
+  padding-right: 40px;
+}
 .link-form .btn {
   height: 46px;
   flex: none;
