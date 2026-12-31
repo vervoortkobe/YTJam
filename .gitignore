@@ -1,0 +1,12 @@
+# Secrets / local config
+.env
+
+# Local databases and build output
+data/
+*.db
+*.db-shm
+*.db-wal
+*.exe
+
+# Dependencies
+node_modules/

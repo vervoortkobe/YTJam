@@ -1,0 +1,9 @@
+# Local build artefacts / databases that should never enter the image context.
+*.exe
+data/
+*.db
+*.db-shm
+*.db-wal
+*.log
+Dockerfile
+.dockerignore

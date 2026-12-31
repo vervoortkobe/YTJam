@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#f4ecdd" />
+    <meta name="description" content="YTJam - one shared queue, synced playback. Create a jam, share the link, and add songs from YouTube, Spotify and SoundCloud together." />
+    <title>YTJam - listen together</title>
+    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
+    <link rel="stylesheet" href="/static/css/base.css" />
+    <link rel="stylesheet" href="/static/css/jam.css" />
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="toasts" class="toasts" aria-live="polite" aria-atomic="false"></div>
+    <noscript>
+      <div style="padding: 2rem; text-align: center; color: #14213d; background: #f4ecdd; font-family: Georgia, serif; font-size: 1.1rem">
+        YTJam needs JavaScript to run. Please enable it and reload.
+      </div>
+    </noscript>
+    <script type="module" src="/static/app.js"></script>
+  </body>
+</html>
